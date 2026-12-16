@@ -12,6 +12,8 @@ Open the link above or double-click `play/Strada.html` in the offline edition. A
 
 Press **W** to set off. Browser audio starts with an input. Press **Esc** for **Change car**, **Route**, **Photo mode**, **Controls**, **Settings**, **Road race** and **Time trial**. Race and trial rules limit some actions after launch.
 
+Road races now offer **Club**, **Pro** and **Expert** difficulty. Expert rivals react sooner and aim for a higher pace, so it is the toughest of the three settings.
+
 | Key | Action |
 | --- | --- |
 | W / ↑ | Accelerate |
