@@ -36,7 +36,7 @@ test('race grid, staging, selections, start and separate drive and trial state',
   assert.equal(s.racing,false)
   assert.equal(s.competing,true)
   assert.equal(s.race.difficulty,1)
-  assert.deepEqual(difficultyNames,['Club','Pro'])
+  assert.deepEqual(difficultyNames,['Club','Pro','Expert'])
   assert.deepEqual(s.race.order.map(row=>row.grid),[1,2,3,4,5,6])
   assert.equal(s.race.player,s.race.order[5])
   assert.equal(s.race.player.carId,1)
@@ -107,6 +107,16 @@ test('fixed steps, grouped updates and race restart give identical standings and
   assert.deepEqual(play(1),first)
 })
 
+test('Expert rivals react sooner and run a higher pace than Pro rivals',()=>{
+  const pro=race(0,1).s,expert=race(0,2).s
+  assert.equal(expert.race.difficulty,1.35)
+  for(let i=0;i<5;i++){
+    const easier=pro.race.order[i],harder=expert.race.order[i]
+    assert.ok(harder.reaction<easier.reaction)
+    assert.ok(harder.desired>easier.desired)
+    assert.ok(harder.power>=easier.power)
+  }
+})
 test('opponents away from the player follow their own pace, even when off camera',()=>{
   const a=race(0,0).s,b=race(0,0).s,pro=race(0,1).s
   for(const s of [a,b,pro]){

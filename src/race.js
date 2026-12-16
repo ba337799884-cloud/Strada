@@ -5,7 +5,7 @@ import {lineup,paint} from './motor.js'
 import {LENGTH,clamp,curve,smooth} from './route.js'
 
 const {abs,cos,sin,max,min,sign,sqrt}=Math
-export const difficultyNames=['Club','Pro']
+export const difficultyNames=['Club','Pro','Expert']
 export const raceGrid=[
   {name:'G. Serra',carId:1,tint:1},
   {name:'L. Riva',carId:0,tint:4},
@@ -64,7 +64,7 @@ class Opponent {
     this.assist='tour'
     this.autopilot=true
     this.manual=false
-    this.reaction=driver.reaction*(level ? .52:.71)
+    this.reaction=driver.reaction*(level===0?.71:level===1?.52:.39)
     this.power=min(1,driver.power+.217*level)
     this.desired=driver.top+12.6*level
     this.targetSpeed=0
@@ -84,7 +84,7 @@ function entry(name,grid,carId,tint,d,car){
 }
 
 export function resetRace(s){
-  const level=s.difficulty===1?1:0
+  const level=s.difficulty===2?1.35:s.difficulty===1?1:0
   const order=[]
   s.traffic=[]
   s.l=1.67
