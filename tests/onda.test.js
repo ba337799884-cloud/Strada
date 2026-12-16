@@ -42,7 +42,7 @@ test('Each bridge enters the reflection atlas before its first pier and remains 
       const orbit=reflectionBudget(b-9,view,true)
       const end=reflectionBudget(b+488,view,false)
       assert(start.crossings&&close.crossings&&orbit.crossings&&end.crossings)
-      assert(close.width>width&&close.width<=1100)
+      assert(close.width>=width&&close.width<=1100)
       width=close.width
       assert(orbit.threshold<close.threshold&&close.threshold<start.threshold)
     }

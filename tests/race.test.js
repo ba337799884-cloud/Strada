@@ -111,7 +111,7 @@ test('Expert rivals react sooner and run a higher pace than Pro rivals',()=>{
   const pro=race(0,1).s,expert=race(0,2).s
   assert.equal(expert.race.difficulty,1.35)
   for(let i=0;i<5;i++){
-    const easier=pro.race.order[i],harder=expert.race.order[i]
+    const easier=pro.race.order[i].car,harder=expert.race.order[i].car
     assert.ok(harder.reaction<easier.reaction)
     assert.ok(harder.desired>easier.desired)
     assert.ok(harder.power>=easier.power)
