@@ -9,11 +9,11 @@ export const touchLabels={
 }
 export const groups=[
   ['Video',[
-    ['quality','Graphics','Higher detail draws more distant trees, rocks and road furniture.'],
+    ['quality','Graphics','Higher detail draws more distant trees, rocks and road furniture. Extreme is intended for high-end desktop GPUs.'],
     ['dynamic','Adaptive resolution','Adjust resolution while driving to keep the picture moving smoothly.'],
     ['frameLimit','Frame limit','Display follows your screen’s refresh rate.'],
     ['motion','Motion blur','Soften the road and scenery at speed.'],
-    ['fps','Show FPS','Display the average frame rate in the corner.'],
+    ['fps','Performance monitor','Show FPS, graphics preset, render scale and measured GPU time while driving.'],
     ['fullscreen','Fullscreen','Use the entire screen when supported by the browser.']
   ]],
   ['Driving',[

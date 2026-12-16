@@ -58,7 +58,7 @@ export class HUD{
           <i></i>
           <button data-do="pause" aria-label="Pause" title="Pause · Escape">`+icon('pause',18)+`</button>
         </div>
-        <div id="fps" hidden></div>
+        <div id="fps" hidden><strong id="fpsValue">— FPS</strong><small id="fpsDetail"></small></div>
       </div>
       <div class="navigator"><canvas id="map" width="448" height="448" aria-label="Route ahead"></canvas></div>
       <div class="instruments">
@@ -110,7 +110,7 @@ export class HUD{
   expire(now){
     if(this.showTime&&now>this.showTime){$('now').classList.remove('in');this.showTime=0}
   }
-  update(s,now,fps){
+  update(s,now,fps,performanceInfo=null){
     const section=stageAt(s.d)
     const dest=Math.min(LENGTH,(section+1)*STAGE)
     const v=s.kmh*(this.imperial?.621371:1)
@@ -137,7 +137,15 @@ export class HUD{
       this.nextMap=now+48
       text($('remain'),lengthLabel(dest-s.d,this.imperial))
       $('progress').style.transform='scaleX('+clamp((s.d-section*STAGE)/STAGE,.01,1)+')'
-      if(!$('fps').hidden)text($('fps'),fps>0?Math.round(fps)+' FPS':'— FPS')
+      if(!$('fps').hidden){
+        text($('fpsValue'),fps>0?Math.round(fps)+' FPS':'— FPS')
+        const detail=performanceInfo?[
+          performanceInfo.quality,
+          Math.round(performanceInfo.scale*100)+'% render',
+          performanceInfo.gpuMs>0?performanceInfo.gpuMs.toFixed(1)+' ms GPU':''
+        ].filter(Boolean).join(' · '):''
+        text($('fpsDetail'),detail)
+      }
     }
     if(racing){
       text($('chrono'),timeStr(s.timing))
