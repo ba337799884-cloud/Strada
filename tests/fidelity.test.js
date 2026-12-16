@@ -7,10 +7,13 @@ import {cuts} from '../src/verge-ground.js'
 import {SunCache} from '../src/sun-cache.js'
 
 test('Manual quality advances optical and geometric distance independently of the automatic pixel budget',()=>{
-  assert.deepEqual(qualityNames,['Auto','Low','Medium','High','X-High','Ultra'])
+  assert.deepEqual(qualityNames,['Auto','Low','Medium','High','X-High','Ultra','Extreme'])
   for(const key of ['ahead','limbs','crown','forest','stone','verge','density','probe','mirror','air','pixels','shadow','scale']){
     for(let i=2;i<profiles.length;i++)assert.ok(profiles[i][key]>profiles[i-1][key],key)
   }
+  const extreme=profiles.at(-1)
+  assert.equal(extreme.label,'Extreme')
+  assert(extreme.pixels>=8500000&&extreme.shadow>=4608&&extreme.ahead>=1575)
   const high=pixelBudget(3,.74,false)
   assert(high.scale>=1&&high.view.pixels>=4020000&&high.view.density>=1&&high.mirrorScale>=.634)
   const dynamic=pixelBudget(0,.575,false),still=pixelBudget(0,1,true)

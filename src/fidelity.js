@@ -14,7 +14,9 @@ export const profiles=Object.freeze([
   // High preserves the old Ultra resolution and reflection budget.
   preset('High',   1,    4020000, .64,   320,1,    2304,  1.,    1088,549, 924, 81,23.5,226,  1.37),
   preset('X-High', 1.067,5120000, .763,  384,1.14, 3072,  1.18,  1250,625,1082,102,31.0,282,  1.58),
-  preset('Ultra',  1.17, 6720000, .875,  512,1.28, 3840,  1.38,  1410,709,1235,126,37.5,336,  1.83)
+  preset('Ultra',  1.17, 6720000, .875,  512,1.28, 3840,  1.38,  1410,709,1235,126,37.5,336,  1.83),
+  // Extreme is an opt-in preset for desktop GPUs with substantial memory headroom.
+  preset('Extreme',1.24, 8500000, .925,  640,1.42, 4608,  1.52,  1575,790,1385,146,43.5,376,  2.05)
 ])
 export const qualityNames=profiles.map(q=>q.label)
 export function pixelBudget(index,adaptive,parked,dynamic=index===0){
