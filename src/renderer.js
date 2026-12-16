@@ -276,7 +276,7 @@ export class Renderer {
     if(!adaptive&&this.adaptive&&this.sunCache.resolution!==view.shadow)this.force=true
     this.adaptive=adaptive
     const {paint:size,atlas}=effectPlan(view,scale,adaptive)
-    const textureLimit=this.r.capabilities?.maxTextureSize
+    const textureLimit=this.r?.capabilities?.maxTextureSize
     this.sunCache.resolution=Number.isFinite(textureLimit)&&textureLimit>0?Math.min(atlas,textureLimit):atlas
     if(this.cubeTarget.width!==size){
       this.cubeTarget.setSize(size,size)
