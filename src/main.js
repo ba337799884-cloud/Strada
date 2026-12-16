@@ -74,7 +74,7 @@ export class Strada {
     this.duo=new Duo(this,staging)
     this.hideHud=false
     this.record=false
-    this.fps=0
+    this.fps=0;this.lastGpuMs=0
     this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
     this.still=true;this.samples=0;this.saving=false
     this.step=0
@@ -102,7 +102,7 @@ export class Strada {
     report(.97,'Ready at Lago di Sera')
     game.draw(this.state,0,null,true)
     this.samples=1;this.dirty=false
-    this.hud.update(this.state,performance.now(),0)
+    this.hud.update(this.state,performance.now(),0,this.performanceInfo())
     report(1,'Ready at Lago di Sera')
     this.hud.root.hidden=staging&&!params.has('hud')
     if(staging)loader.hidden=true
@@ -162,7 +162,7 @@ export class Strada {
       g.draw(s,0,orb)
       for(let i=1;i<Math.min(8,Number(params.get('samples')));i++)g.refine(s,i)
       this.hud.nextMap=0
-      if(!this.hud.root.hidden)this.hud.update(s,performance.now(),0)
+      if(!this.hud.root.hidden)this.hud.update(s,performance.now(),0,this.performanceInfo())
     }
     window.show()
   }
@@ -210,6 +210,13 @@ export class Strada {
     this.applyDesign()
     this.save()
     this.invalidate()
+  }
+  performanceInfo(){
+    return {
+      quality:profiles[this.prefs.quality]?.label||'Auto',
+      scale:this.game?.scale||1,
+      gpuMs:this.lastGpuMs
+    }
   }
   quality(){
     const g=this.game,q=this.prefs.quality
@@ -384,8 +391,10 @@ export class Strada {
     const elapsed=now-f.start
     if(elapsed<1160)return
     this.fps=1000*f.count/elapsed
+    const gpuMs=this.workTimer?.cost()||0
+    if(gpuMs>0)this.lastGpuMs=gpuMs
     if(this.prefs.dynamic&&now>this.cooldown&&f.seconds>.59){
-      const next=nextScale(this.autoScale,this.plan,f,target,this.workTimer.cost())
+      const next=nextScale(this.autoScale,this.plan,f,target,gpuMs)
       if(next!==this.autoScale){
         this.cooldown=now+(next>this.autoScale?3390:1060)
         this.autoScale=next
@@ -435,12 +444,12 @@ export class Strada {
       this.audio.update(s)
       if(!this.hud.root.hidden){
         if(s.pair&&now>=this.hud.nextMap)this.hud.peer(this.duo.status())
-        this.hud.update(s,now,this.fps)
+        this.hud.update(s,now,this.fps,this.performanceInfo())
       }
     }else{
       if(!this.menu.page&&this.dirty){
         this.audio.update(s)
-        if(!this.hud.root.hidden)this.hud.update(s,now,0)
+        if(!this.hud.root.hidden)this.hud.update(s,now,0,this.performanceInfo())
       }
       this.hud.expire(now)
       if(!this.dirty){
@@ -451,7 +460,7 @@ export class Strada {
     this.lastDraw=now
     this.dirty=false
     this.samples=1
-    const measure=!still&&this.prefs.dynamic&&this.workTimer.begin()
+    const measure=!still&&(this.prefs.dynamic||this.prefs.fps)&&this.workTimer.begin()
     try{g.draw(s,s.time,this.menu.page?this.menu.orbit:null,still)}
     finally{if(measure)this.workTimer.end()}
   }
