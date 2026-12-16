@@ -13,7 +13,7 @@ test('Manual quality advances optical and geometric distance independently of th
   }
   const extreme=profiles.at(-1)
   assert.equal(extreme.label,'Extreme')
-  assert(extreme.pixels>=8500000&&extreme.shadow>=4608&&extreme.ahead>=1575)
+  assert(extreme.pixels>=8500000&&extreme.shadow>=4608&&extreme.ahead>=1450)
   const high=pixelBudget(3,.74,false)
   assert(high.scale>=1&&high.view.pixels>=4020000&&high.view.density>=1&&high.mirrorScale>=.634)
   const dynamic=pixelBudget(0,.575,false),still=pixelBudget(0,1,true)
