@@ -46,7 +46,6 @@ function settings(){
   }
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
-  if(testHarness)p.mapMode=false
   return p
 }
 function fatal(e){
