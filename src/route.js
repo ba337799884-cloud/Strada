@@ -122,11 +122,45 @@ export function direction(d,target=new Vector3()){
   const a=heading(d)
   return target.set(Math.sin(a),grade(d),-Math.cos(a)).normalize()
 }
+// Free roam keeps the surveyed highway in its original place, then gradually
+// straightens the cross-country coordinate frame beyond the roadside. This
+// prevents distant parallel terrain from folding through tight road bends.
+export const FREE_WORLD_LIMIT=Object.freeze({distance:1400,lateral:1540})
 export function sidePoint(d,l,h=0,target=new Vector3()){
-  const limited=clamp(l,-32,32)
-  roadPoint(d,limited,h,target)
-  target.x+=l-limited
-  return target
+  const a=heading(d)
+  const flatten=smooth(22,250,Math.abs(l))
+  const across=mix(a,heading(0),flatten)
+  return target.set(
+    get(X,d)+l*Math.cos(across),
+    get(Y,d)+h+l*bank(d)*(1-flatten),
+    get(Z,d)+l*Math.sin(across)
+  )
+}
+
+// Differential frame of the free-roam terrain. The two basis vectors map
+// route station/lateral motion into world XZ, so the car can turn freely
+// without a large lateral offset reversing its forward direction.
+export function worldFrame(d,l){
+  const before=sidePoint(d-.5,l),after=sidePoint(d+.5,l)
+  const left=sidePoint(d,l-.5),right=sidePoint(d,l+.5)
+  const pdx=after.x-before.x,pdz=after.z-before.z
+  let plx=right.x-left.x,plz=right.z-left.z
+  const scale=Math.hypot(pdx,pdz)
+  if(!(scale>1e-6)||!Number.isFinite(scale))throw new Error('Invalid free-roam terrain frame')
+  let det=pdx*plz-plx*pdz
+  if(!Number.isFinite(det)||det<.12){
+    // A pathological terrain sample should never invert the driving frame.
+    plx=-pdz/scale
+    plz=pdx/scale
+    det=pdx*plz-plx*pdz
+  }
+  return {
+    heading:Math.atan2(pdx,-pdz),
+    tangentX:pdx/scale,tangentZ:pdz/scale,
+    normalX:-pdz/scale,normalZ:pdx/scale,
+    pdx,pdz,plx,plz,det,scale,
+    lateralScale:Math.hypot(plx,plz)
+  }
 }
 export const creekExtent=d=>blend(d,creeks,31)
 export const creekWidth=d=>10.84+1.38*noise(d*.034,932)+.516*noise(d*.093,388)
@@ -146,10 +180,16 @@ export function drift(d,l){
 }
 export function terrainHeight(d,l){
   if(l< -32){
-    // Continue the road section down to the actual water level. The old
-    // profile resumed climbing offshore and was cut off at a constant
-    // offset, leaving angular yellow wedges across the mouth of a bay.
-    if(l<=-166)return -7
+    // Keep a real sea channel beside the highway, then raise a second
+    // wooded coastline beyond it so the negative side is explorable too.
+    const x=-l-32
+    if(x>=134){
+      const inland=x-134
+      const broad=noise(d*.0047,inland*.0034)
+      const detail=noise(d*.019,inland*.024)
+      const land=altitude(d)+9+Math.min(112,inland*.39)*(.68+.52*broad)+detail*5.4
+      return mix(-7,land,smooth(0,190,inland))
+    }
     const edge=terrainHeight(d,-32)
     if(edge<0)return -7
     const wood=blend(d,forests,76)
