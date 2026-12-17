@@ -74,7 +74,7 @@ export function scatter(index){
   function tree(d,l,id,h,a,far=false){
     if(Math.abs(l)<24&&ranges(d,towns,7))return
     const p=ground(d,l,far?-.688:-.471)
-    if(p.y<.28||l< -31||Math.abs(l)<10.4&&ranges(d,tunnels,14))return
+    if(p.y<.28||Math.abs(l)<10.4&&ranges(d,tunnels,14))return
     const scale=h/[17.37,17.39,20.26,20.5,14.92][id]
     const girth=scale*u(.886,1.136)
     const b=u(.758,1.081)
@@ -181,10 +181,10 @@ export function scatter(index){
       }
     }
     // A dense belt of lower-cost crowns beyond the immediate shoulder.
-    for(let j=0;j<175;j++){
+    for(let j=0;j<255;j++){
       const d=u(start,end)
       if(ranges(d,bridges,22)&&s<0)continue
-      const l=s*(17+Math.pow(rng(),1.42)*265)
+      const l=s*(24+Math.pow(rng(),1.42)*1425)
       if(s<0&&d>-30&&d<137)continue
       if(s<0&&l<-30&&blend(d,forests,12)<.5&&rng()>.52)continue
       const n=noise(d*.015,l*.032)
