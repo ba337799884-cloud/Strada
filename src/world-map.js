@@ -76,7 +76,7 @@ class GeometryBuilder{
   }
 }
 
-function terrainMaterial(u){
+export function terrainMaterial(u){
   const vertex=/*glsl*/`
     varying vec3 P,N;
     void main(){
@@ -84,7 +84,7 @@ function terrainMaterial(u){
       P=w.xyz;N=normalize(mat3(modelMatrix)*normal);
       gl_Position=projectionMatrix*viewMatrix*w;
     }`
-  const fragment=common+/*glsl*/`
+  const fragmentShader=common+/*glsl*/`
     uniform sampler2D schist,slate,groves;
     uniform float damp;
     varying vec3 P,N;
@@ -120,7 +120,7 @@ function terrainMaterial(u){
   return new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader,side:T.DoubleSide})
 }
 
-function towerMaterial(u){
+export function towerMaterial(u){
   const vertex=/*glsl*/`
     attribute vec3 tone;
     attribute float surfaceType;
@@ -133,7 +133,7 @@ function towerMaterial(u){
       tint=tone;grid=uv;kind=surfaceType;
       gl_Position=projectionMatrix*viewMatrix*w;
     }`
-  const fragment=common+/*glsl*/`
+  const fragmentShader=common+/*glsl*/`
     uniform samplerCube probe;
     uniform sampler2D schist;
     varying vec3 P,N,tint;
@@ -170,7 +170,7 @@ function towerMaterial(u){
   return new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader,side:T.DoubleSide})
 }
 
-function waterMaterial(u){
+export function waterMaterial(u){
   const vertex=/*glsl*/`
     varying vec3 P,N;
     void main(){
@@ -178,7 +178,7 @@ function waterMaterial(u){
       P=w.xyz;N=normalize(mat3(modelMatrix)*normal);
       gl_Position=projectionMatrix*viewMatrix*w;
     }`
-  const fragment=common+/*glsl*/`
+  const fragmentShader=common+/*glsl*/`
     uniform samplerCube probe;
     varying vec3 P,N;
     void main(){
