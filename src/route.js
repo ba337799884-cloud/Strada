@@ -1,9 +1,9 @@
 import {Vector3, MathUtils} from 'three'
+import {japanRegions, japanFinishName} from './world-design.js'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
 export const TAU=Math.PI*2
 export const LENGTH=24000, STAGE=4000, CHUNK=80, PAVE=4.25, RAIL=4.68
-import {japanRegions, japanFinishName} from './world-design.js'
 export const sections=japanRegions
 export const finishName=japanFinishName
 export const tunnels=[[1472,1648],[5352,5512],[7112,7352],[10400,10560],[12912,13128],[14800,14944],[16312,16720],[19040,19144],[21136,21336],[22960,23152]]
