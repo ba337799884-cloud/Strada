@@ -101,7 +101,11 @@ test('Controller feedback is opt-in. Keyboard, touch and menus can all take over
     app.menu.page=''
     navigator.getGamepads=()=>{throw Error('denied')}
     keys('keydown','ArrowRight')
-    assert.equal(input.read().turn,1)
+    const firstTurn=input.read().turn
+    assert(firstTurn>0&&firstTurn<1)
+    let turn=firstTurn
+    for(let i=0;i<20;i++)turn=input.read().turn
+    assert.equal(turn,1)
     assert(!input.readPads)
   }finally{
     if(descriptor)Object.defineProperty(globalThis,'addEventListener',descriptor)

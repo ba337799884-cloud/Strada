@@ -233,7 +233,9 @@ export function stepChassis(s,input,dt){
   // The driver can oppose a damaged rack. A fresh tie-rod strike reaches
   // the wheels even when the wreck has no steering input.
   s.steerDemand=clamp((s.wrecked?0:desired)+ride.rack,-cfg.lock,cfg.lock)
-  s.steer=damp(s.steer,s.steerDemand,19.5,dt)
+  // A slower free-drive rack gives the tyres and the visible cockpit wheel a
+  // progressive response. Race steering keeps its original, quicker rate.
+  s.steer=damp(s.steer,s.steerDemand,freeDrive?13.2:19.5,dt)
   const sd=sin(s.steer),cd=cos(s.steer)
   const fwdFront=u*cd+(v+a*r)*sd
   const frontSlip=atan2(u*sd-(v+a*r)*cd,max(5.5,abs(fwdFront)))

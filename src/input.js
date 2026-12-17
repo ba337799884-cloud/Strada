@@ -14,6 +14,14 @@ const directions={
 const menuKeys=new Set(['KeyG','Enter','Equal','Minus','NumpadAdd','NumpadSubtract'])
 const padButtons=['Space','Escape','KeyR','KeyC',null,null,null,null,'KeyP','Escape','KeyV',null,'ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
 const deadZone=x=>Math.sign(x)*clamp((Math.abs(x)-.098)/.902,0,1)
+
+// Keyboard steering should build up progressively like a gamepad steering
+// wheel, rather than jumping straight to full lock on the first key press.
+export function progressiveSteer(current,target,dt){
+  const frame=clamp(Number.isFinite(dt)?dt:1/60,0,.1)
+  const rate=target===0?8:current*target<0?4.3:3.6
+  return current+clamp(target-current,-rate*frame,rate*frame)
+}
 export class Input {
   constructor(app){
     this.app=app
@@ -25,6 +33,7 @@ export class Input {
     this.readPads=true
     this.controller=false
     this.values={turn:0,throttle:0,brake:0,hand:0,look:0,back:0}
+    this.keyboardTurn=0
     const unlock=()=>app.audio.start()
     addEventListener('keydown',e=>{
       if(e.metaKey||e.ctrlKey||e.altKey||!app.ready||e.target?.closest?.('input,textarea,select,[contenteditable]'))return
@@ -62,14 +71,14 @@ export class Input {
     this.keys.clear()
     this.deck.clear()
     this.values.turn=this.values.throttle=this.values.brake=this.values.hand=this.values.look=this.values.back=0
+    this.keyboardTurn=0
   }
-  read(){
+  read(dt=1/60){
     const {app,values:v}=this
     v.turn=v.throttle=v.brake=v.hand=v.look=v.back=0
+    let keyTurn=0
     const apply=type=>{
-      if(type==='left')v.turn--
-      else if(type==='right')v.turn++
-      else if(type==='lookLeft')v.look--
+      if(type==='lookLeft')v.look--
       else if(type==='lookRight')v.look++
       else if(type)v[type]=1
     }
@@ -110,7 +119,14 @@ export class Input {
       break
     }
     this.feedback.attach(app.prefs.vibration&&this.controller&&!app.menu.page?this.pad:null)
-    for(const code of this.keys)apply(directions[code])
+    for(const code of this.keys){
+      const direction=directions[code]
+      if(direction==='left')keyTurn--
+      else if(direction==='right')keyTurn++
+      else apply(direction)
+    }
+    this.keyboardTurn=progressiveSteer(this.keyboardTurn,clamp(keyTurn,-1,1),dt)
+    v.turn=clamp(v.turn+this.keyboardTurn,-1,1)
     this.deck.read(v)
     v.turn=clamp(v.turn,-1,1)
     v.look=clamp(v.look,-1,1)
