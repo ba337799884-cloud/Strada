@@ -53,7 +53,7 @@ import {loadStella} from './stella.js'
 import {loadFunivia} from './funivia.js'
 import {loadBridges} from './bridges.js'
 import {loadBasin} from './basin.js'
-import {CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
+import {CHUNK,roadPoint,groundPoint,terrainHeight,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
 
 const V=T.Vector3, M=T.Matrix4
 const defaultViews=[
@@ -353,8 +353,16 @@ export class Renderer {
   updateCar(s,shutter=false){
     const {d,l,vel}=s
     const a=heading(d)+(s.yaw||0)
-    this.car.position.copy(roadPoint(d,l,-.00117*l*l+.009))
-    this.car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
+    const offroad=!!(s.openWorld&&s.mode==='drive'&&Math.abs(l)>5.25)
+    if(offroad){
+      this.car.position.copy(groundPoint(d,l,.009))
+      const slope=(terrainHeight(d+1,l)-terrainHeight(d-1,l))*.5
+      const incline=(terrainHeight(d,l+1)-terrainHeight(d,l-1))*.5
+      this.car.rotation.set(Math.atan(slope),-a,Math.atan(incline),'YXZ')
+    }else{
+      this.car.position.copy(roadPoint(d,l,-.00117*l*l+.009))
+      this.car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
+    }
     const brake=s.brakeLight??s.brake??0,light=Math.max(this.u.under.value,s.lamps||0,this.u.dusk.value*.62,this.u.rainCloud.value*.895)
     this.car.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
     setCoat(this.car.params,s)
@@ -604,8 +612,8 @@ export class Renderer {
     this.crinale.update(d,this.view,around)
     this.bridges.update(d,this.view,around)
     this.tunnels.update(d,this.view,around)
-    this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
-    this.soil.update(this.landscape,d)
+    this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera,s.openWorld?s.l:0,s.openWorld?s.yaw:0)
+    this.soil.update(this.landscape,d,s.openWorld?s.l:0)
     this.ivy.update(this.nature,d,around)
     this.sprigs.update(this.nature,around,this.force)
     this.understory.update(this.nature,around,this.force,this.camera)

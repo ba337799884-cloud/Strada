@@ -9,10 +9,10 @@ function keep(index,items){
   return supports.get(index)
 }
 
-if(typeof self!=='undefined')self.onmessage=({data:{kind,index}})=>{
+if(typeof self!=='undefined')self.onmessage=({data:{kind,index,lateral=0}})=>{
   if(kind==='soil'){
-    const data=soilTile(index,k=>supports.get(k)??keep(k,scatter(k)))
-    self.postMessage({kind,index,data},[data.pixels.buffer])
+    const data=soilTile(index,k=>supports.get(k)??keep(k,scatter(k)),lateral)
+    self.postMessage({kind,index,lateral,data},[data.pixels.buffer])
   }else if(kind==='grove'){
     const data=scatter(index)
     for(const k of supports.keys())if(Math.abs(k-index)>12)supports.delete(k)

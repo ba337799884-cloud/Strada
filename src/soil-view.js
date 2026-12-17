@@ -14,11 +14,13 @@ export class SoilView{
     u.soilMap={value:texture}
     u.soilFrame={value:this.frame}
   }
-  update(world,d){
+  update(world,d,lateral=0){
     const index=Math.floor(d/CHUNK)
-    if(index===this.index)return
-    this.index=index
-    const {x,z,pixels}=world.get('soil',index)
+    const bucket=Math.round(lateral/48)
+    const key=index+':'+bucket
+    if(key===this.index)return
+    this.index=key
+    const {x,z,pixels}=world.get('soil',index,bucket*48)
     this.frame.set(x,z,SOIL_RES,1/SOIL_SIZE)
     this.texture.image.data=pixels
     this.texture.needsUpdate=true

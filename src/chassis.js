@@ -1,7 +1,7 @@
 import {lineup} from './motor.js'
 import {resetRide,sampleRide} from './ride.js'
 import {stepAero,stepBrakes} from './thermals.js'
-import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH} from './route.js'
+import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH,PAVE,terrainHeight} from './route.js'
 
 const {abs,atan,atan2,cos,exp,max,min,sign,sin,sqrt,tanh}=Math
 export const damp=(a,b,g,t)=>mix(a,b,1-exp(-g*t))
@@ -164,7 +164,8 @@ export function resetChassis(s){
 // banked curve changes this tangent even with both wheels pointed straight.
 export function stepChassis(s,input,dt){
   const cfg=setup[s.carId],car=lineup[s.carId]
-  const auto=s.autopilot,tour=s.assist==='tour'
+  const offroad=!!(s.openWorld&&s.mode==='drive'&&abs(s.l)>PAVE+1)
+  const auto=s.autopilot&&!offroad,tour=s.assist==='tour'&&!offroad
   const pilot=auto||tour
   const hand=s.wrecked?0:clamp(+input.hand||0,0,1)
   const turn=s.wrecked?0:clamp(+input.turn||0,-1,1)
@@ -175,12 +176,15 @@ export function stepChassis(s,input,dt){
   s.brake=damp(s.brake,stop,26,dt)
   s.angle=damp(s.angle,turn,auto?19:turn===0?13.4:turn*s.angle<0?11.2:7.8,dt)
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
-  const slope=grade(s.d)
-  const incline=bank(s.d)-.00234*s.l
+  const frameL=clamp(s.l,-32,32)
+  const slope=offroad?(terrainHeight(s.d+1,s.l)-terrainHeight(s.d-1,s.l))*.5:grade(s.d)
+  const incline=offroad?(terrainHeight(s.d,s.l+1)-terrainHeight(s.d,s.l-1))*.5:bank(s.d)-.00234*s.l
   const k=curve(s.d)
   const rRoad=heading(s.d)
   const cy=cos(s.yaw),sy=sin(s.yaw)
-  const pitchGrade=(grade(s.d+2)-grade(s.d-2))*.25
+  const pitchGrade=offroad?
+    (terrainHeight(s.d+2,s.l)-2*terrainHeight(s.d,s.l)+terrainHeight(s.d-2,s.l))*.25:
+    (grade(s.d+2)-grade(s.d-2))*.25
   const vertical=clamp(1+speed*speed*pitchGrade/GRAVITY,.69,1.251)
   s.normalG=damp(s.normalG,vertical,8,dt)
   s.lamps=tunnelShade(s.d)
@@ -208,11 +212,11 @@ export function stepChassis(s,input,dt){
   const inputMax=min(speed*.887*cfg.lock/cfg.wb,grip*(pilot?1.06:1.2)/max(3,speed))
   const preview=curve(s.d+u*(auto ? .138:.103))
   // Timed sectors deliberately leave most of each turn to the driver.
-  const feed=auto?1:s.racing?(tour ? .281:.143):(tour ? .889:.436)
-  const rFeed=preview*u*feed/max(.82,1-s.l*preview)
+  const feed=auto?1:offroad?0:s.racing?(tour ? .281:.143):(tour ? .889:.436)
+  const rFeed=preview*u*feed/max(.82,1-frameL*preview)
   const straighten=clamp(speed*.53,.06,pilot?3.92:2.89)
   const headingError=clamp(course,-.47,.47)
-  const aimAssist=reverse?0:(rFeed-straighten*headingError)
+  const aimAssist=reverse||offroad?0:(rFeed-straighten*headingError)
   const demand=(s.angle+s.alignment)*inputMax*dir+(1-.727*s.hand)*aimAssist
   const target=clamp(demand,-inputMax*1.215,inputMax*1.215)
   const low=1-smooth(3,10,speed)
@@ -311,9 +315,10 @@ export function stepChassis(s,input,dt){
   s.rot=nextR
   const forward=s.vel*c-s.sideVel*sn,right=s.vel*sn+s.sideVel*c
   s.lat=forward*sy+right*cy
-  const progress=(forward*cy-right*sy)/(1-s.l*k)
+  const progress=(forward*cy-right*sy)/(1-frameL*k)
   s.d=clamp(s.d+progress*dt,0,LENGTH)
-  s.l+=s.lat*dt
+  if(s.openWorld&&s.mode==='drive')s.l=clamp(s.l+s.lat*dt,-31,455)
+  else s.l+=s.lat*dt
   if(s.d===0&&s.vel<0)s.vel=0
   s.yaw+=.5*(r+s.rot)*dt-(heading(s.d)-rRoad)
   // Net acceleration loads the suspension. A parked car stays level.

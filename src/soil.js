@@ -118,9 +118,9 @@ function paint(field,tex,m,originX,originZ){
   }
 }
 
-export function soilTile(index,grove=k=>casters(scatter(k))){
+export function soilTile(index,grove=k=>casters(scatter(k)),lateral=0){
   const station=index*CHUNK+CHUNK*.5
-  const center=roadPoint(station)
+  const center=groundPoint(station,lateral)
   const x=round(center.x*scale)-n/2,z=round(center.z*scale)-n/2
   const grid=heights(x,z,station)
   const pixels=new Uint8Array(n*n*4)

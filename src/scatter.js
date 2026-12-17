@@ -168,11 +168,23 @@ export function scatter(index){
         }
       }
     }
+    // Additional full trees make the inland hills explorable on foot or by car.
+    // Keep clear of surveyed buildings, bridges, tunnels and the creek approach.
+    if(s>0){
+      for(let j=0;j<5;j++){
+        const d=u(start,end)
+        if(ranges(d,bridges,32)||ranges(d,tunnels,16)||ranges(d,towns,18))continue
+        const l=u(31,148),wood=blend(d,forests,74)
+        if(creekExtent(d)>.2&&l<creekWidth(d)+9)continue
+        const id=wood>.47?Math.floor(u(0,4)):Math.floor(u(0,3))
+        tree(d,l,id,u(14.7,23.1),u(0,TAU))
+      }
+    }
     // A dense belt of lower-cost crowns beyond the immediate shoulder.
     for(let j=0;j<175;j++){
       const d=u(start,end)
       if(ranges(d,bridges,22)&&s<0)continue
-      const l=s*(17+Math.pow(rng(),1.42)*104)
+      const l=s*(17+Math.pow(rng(),1.42)*265)
       if(s<0&&d>-30&&d<137)continue
       if(s<0&&l<-30&&blend(d,forests,12)<.5&&rng()>.52)continue
       const n=noise(d*.015,l*.032)

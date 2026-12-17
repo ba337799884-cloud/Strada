@@ -268,6 +268,9 @@ export function roadWidth(d,side,rails){
   return ordinary+deck*(PAVE+.057-ordinary)+tunnel*(4.405-ordinary)+(rails?.offset(d,side)??0)
 }
 export function barrierContact(s,isPlayer=true,rails=s.rails){
+  // In free roam the roadside barrier is scenery, not an invisible wall.
+  // Timed events and traffic retain the original contact solver.
+  if(isPlayer&&s.openWorld&&s.mode==='drive')return
   const side=s.l<0?-1:1
   if(abs(s.l)<1.747)return
   const width=roadWidth(s.d,side,rails)
