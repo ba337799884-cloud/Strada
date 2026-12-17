@@ -85,7 +85,7 @@ test('Open-world terrain is continuous, wide and non-folding on both sides of th
   }
   assert.equal(FREE_WORLD_LIMIT.distance,1400)
   assert.equal(FREE_WORLD_LIMIT.lateral,1540)
-  assert.ok(terrainHeight(8217,-700)>0,'the outer coastline should rise above the sea')
+  assert.ok(terrainHeight(8217,-1200)>0,'the outer coastline should rise above the sea')
 })
 
 test('Free-roam steering responds in both directions away from the highway',()=>{
