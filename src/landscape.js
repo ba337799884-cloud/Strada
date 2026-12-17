@@ -15,9 +15,10 @@ export class Landscape {
       const SceneryWorker=WorkerModule.default
       this.worker=typeof Worker==='function'?new SceneryWorker():null
       if(!this.worker)return
-      this.worker.onmessage=({data:{kind,index,data}})=>{
+      this.worker.onmessage=({data:{kind,index,lateral=0,data}})=>{
         this.busy=false
-        if(this.contains(kind,index)&&!this[kind].has(index))this[kind].set(index,data)
+        const key=kind==='soil'?index+':'+Math.round(lateral/48):index
+        if(this.contains(kind,index)&&!this[kind].has(key))this[kind].set(key,data)
         this.advance()
       }
       this.worker.onerror=()=>{this.worker?.terminate();this.worker=null}
@@ -41,15 +42,21 @@ export class Landscape {
     if(kind==='soil')return Math.abs(step)<=1
     return step>=-this.rear&&step<=(kind==='grove'?this.forest:this.ahead)
   }
-  warm(at){
-    if(at===this.at)return
+  warm(at,lateral=0){
+    const bucket=Math.round(lateral/48)
+    if(at===this.at&&bucket===this.lateralBucket)return
     this.at=at
+    this.lateralBucket=bucket
     this.next=[]
-    const add=(kind,index)=>this.next.push({kind,index:at+index})
-    for(const kind of ['road','grove','soil'])for(const i of this[kind].keys()){
+    const add=(kind,index)=>this.next.push({kind,index:at+index,lateral:bucket*48})
+    for(const kind of ['road','grove'])for(const i of this[kind].keys()){
       if(!this.contains(kind,i))this[kind].delete(i)
     }
-    // Position changes smaller than one chunk ordinarily enqueue two items.
+    for(const key of this.soil.keys()){
+      const [station,band]=key.split(':').map(Number)
+      if(Math.abs(station-at)>1||Math.abs(band-bucket)>1)this.soil.delete(key)
+    }
+    // Keep a three-tile contact field around the current roaming position.
     for(let i=0;i<=this.ahead;i++){
       add('road',i)
       if(i<=this.forest)add('grove',i)
@@ -62,18 +69,20 @@ export class Landscape {
     if(!this.worker||this.busy)return
     while(this.next.length){
       const job=this.next.shift()
-      if(this[job.kind].has(job.index))continue
+      const key=job.kind==='soil'?job.index+':'+Math.round((job.lateral||0)/48):job.index
+      if(this[job.kind].has(key))continue
       this.busy=true
       this.worker.postMessage(job)
       break
     }
   }
-  get(kind,index){
+  get(kind,index,lateral=0){
     const map=this[kind]
-    if(!map.has(index)){
-      if(kind==='soil')map.set(index,soilTile(index,k=>casters(this.get('grove',k))))
-      else map.set(index,kind==='road'?roadData(index*CHUNK):scatter(index))
+    const key=kind==='soil'?index+':'+Math.round(lateral/48):index
+    if(!map.has(key)){
+      if(kind==='soil')map.set(key,soilTile(index,k=>casters(this.get('grove',k)),Math.round(lateral/48)*48))
+      else map.set(key,kind==='road'?roadData(index*CHUNK):scatter(index))
     }
-    return map.get(index)
+    return map.get(key)
   }
 }
