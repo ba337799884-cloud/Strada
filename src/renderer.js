@@ -54,7 +54,6 @@ import {loadFunivia} from './funivia.js'
 import {loadBridges} from './bridges.js'
 import {loadBasin} from './basin.js'
 import {CHUNK,roadPoint,groundPoint,terrainHeight,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
-import {WorldMap,cityTerrainHeight} from './world-map.js'
 
 const V=T.Vector3, M=T.Matrix4
 const defaultViews=[
@@ -187,14 +186,6 @@ export class Renderer {
     this.landscape.configure(this.view)
     this.riva=new Riva(habitat,this.u,coast)
     this.scene.add(this.riva.root,this.nature.root,ivy.root,sprigs.root,cascade.root,understory.root)
-    this.worldMap=new WorldMap(this.u,this.materials,this.villages,habitat)
-    await this.worldMap.build()
-    this.scene.add(this.worldMap.root)
-    this.worldMap.root.visible=false
-    this.routeRoots=[this.stage,crinale.root,lampGlass.root,observatory.root,timing.root,forte.root,wings.root,porto.root,
-      villages.root,bridges.root,basin.root,tunnels.root,funivia.root,stella.root,this.nature.root,this.riva.root,
-      ivy.root,sprigs.root,cascade.root,understory.root]
-    this.mapModeActive=false
     this.shadowCamera=new T.OrthographicCamera(-55,55,33,-33,1,238)
     this.sunCache=new SunCache()
     this.shadowDepth=new T.MeshDepthMaterial({side:T.DoubleSide})
@@ -218,21 +209,6 @@ export class Renderer {
     this.resize()
     this.stream(0,true)
     notify()
-  }
-  setWorldMode(mapMode){
-    const active=!!mapMode
-    if(this.mapModeActive===active)return
-    this.mapModeActive=active
-    this.worldMap.root.visible=active
-    for(const root of this.routeRoots)root.visible=!active
-    if(active){
-      for(const [,car] of this.trafficPool){car.removeFromParent()}
-      this.trafficPool.clear()
-      this.localCars.length=0
-      for(const light of this.u.cars.value)light.set(1e4,0,1e4,0)
-      if(this.rival?.root)this.rival.root.visible=false
-    }
-    this.force=true
   }
   model(id){
     if(this.data[id])return Promise.resolve(this.data[id])
@@ -376,15 +352,9 @@ export class Renderer {
   }
   updateCar(s,shutter=false){
     const {d,l,vel}=s
-    const mapMode=!!(s.mapMode&&s.mode==='drive')
-    const a=(mapMode?0:heading(d))+(s.yaw||0)
+    const a=heading(d)+(s.yaw||0)
     const offroad=!!(s.openWorld&&s.mode==='drive'&&Math.abs(l)>5.25)
-    if(mapMode){
-      this.car.position.set(l,cityTerrainHeight(d,l)+.009,-d)
-      const slope=(cityTerrainHeight(d+1,l)-cityTerrainHeight(d-1,l))*.5
-      const incline=(cityTerrainHeight(d,l+1)-cityTerrainHeight(d,l-1))*.5
-      this.car.rotation.set(Math.atan(slope),-a,Math.atan(incline),'YXZ')
-    }else if(offroad){
+    if(offroad){
       this.car.position.copy(groundPoint(d,l,.009))
       const slope=(terrainHeight(d+1,l)-terrainHeight(d-1,l))*.5
       const incline=(terrainHeight(d,l+1)-terrainHeight(d,l-1))*.5
@@ -408,7 +378,7 @@ export class Renderer {
     const u=this.u
     u.playerPos.value.copy(this.car.position);u.playerDir.value.set(Math.sin(a),0,-Math.cos(a))
     u.brakePower.value=brake;u.lampsOn.value=light
-    u.forest.value=mapMode?.055:blend(d,forests,76)
+    u.forest.value=blend(d,forests,76)
   }
   // A second driver has the same bodywork and deformation mesh as the
   // local car. Both can select the same model: their paint, wheel frames,
@@ -482,7 +452,7 @@ export class Renderer {
   }
   positionCamera(s,orbit){
     const {d,l,vel}=s
-    const mapMode=!!(s.mapMode&&s.mode==='drive')
+    const offroad=!!(s.openWorld&&s.mode==='drive'&&Math.abs(l)>5.25)
     const cam=this.camera,aspect=cam.aspect
     const v=defaultViews[this.camIndex]
     const glance=this.look.enabled&&!orbit
@@ -492,8 +462,8 @@ export class Renderer {
     const seated=orbit?.seat?orbit:null
     const driving=!!seated||this.camIndex===4&&!orbit&&!this.look.rear
     cam.near=driving?.077:.222
-    const g=mapMode?(cityTerrainHeight(d+1,l)-cityTerrainHeight(d-1,l))*.5:grade(d)
-    const a=mapMode?0:heading(d)
+    const g=offroad?(terrainHeight(d+1,l)-terrainHeight(d-1,l))*.5:grade(d)
+    const a=heading(d)
     const speed=smooth(2,70,Math.abs(vel))
     const relAspect=clamp(1.57/aspect,1,2.4)
     if(cam.view?.enabled)cam.clearViewOffset()
@@ -503,8 +473,8 @@ export class Renderer {
       this.look.position(cam,s,this.car.position,this.camIndex)
     }else{
       const look=this.camIndex>=2
-      const lead=mapMode?0:heading(d+12+speed*8)-a
-      const rot=mapMode?s.yaw:a+(s.camYaw??s.yaw??0)*(look?.87:.42)
+      const lead=heading(d+12+speed*8)-a
+      const rot=a+(s.camYaw??s.yaw??0)*(look?.87:.42)
       const z=v.z+(look?0:(relAspect-1)*1.13+speed*.28)
       const y=v.y+(!look?(relAspect-1)*.52:0)
       const da=rot+(look?.04:.196)*lead
@@ -513,7 +483,7 @@ export class Renderer {
       cam.position.z+=Math.cos(rot)*z
       cam.position.y+=y-g*z+(s.shake||0)
       cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6
-      const roll=mapMode?(cityTerrainHeight(d,l+1)-cityTerrainHeight(d,l-1))*.5:bank(d)
+      const roll=offroad?(terrainHeight(d,l+1)-terrainHeight(d,l-1))*.5:bank(d)
       cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+roll*.48,'YXZ')
     }
     cam.updateProjectionMatrix();cam.updateMatrixWorld()
@@ -526,7 +496,7 @@ export class Renderer {
     const u=this.u,c=this.shadowCamera
     this.shadowTex=plan.target
     if(plan.first){
-      const center=this.mapModeActive?this.car.position.clone():roadPoint(plan.anchor+28,0,3.8)
+      const center=this.car.position.clone()
       const dir=u.sun.value.clone()
       dir.y=mix(.537,.354,u.dusk.value)
       c.position.copy(center).addScaledVector(dir,116)
@@ -542,14 +512,12 @@ export class Renderer {
     this.visible(plan.anchor,77,162)
     c.layers.set(0)
     this.r.render(this.scene,c)
-    if(!this.mapModeActive){
-      c.layers.set(3)
-      this.nature.selectPass(3)
-      this.scene.overrideMaterial=this.nature.depth
-      this.r.autoClear=false
-      this.r.render(this.scene,c)
-      this.r.autoClear=true
-    }
+    c.layers.set(3)
+    this.nature.selectPass(3)
+    this.scene.overrideMaterial=this.nature.depth
+    this.r.autoClear=false
+    this.r.render(this.scene,c)
+    this.r.autoClear=true
     u.clock.value=now
     this.scene.overrideMaterial=old
     this.sky.visible=true
@@ -614,41 +582,28 @@ export class Renderer {
   }
   draw(s,time,orbit,still=false){
     this.r.info.reset()
-    const mapMode=!!(s.mapMode&&s.mode==='drive')
-    this.setWorldMode(mapMode)
     const d=s.d
-    if(!mapMode){
-      this.stream(d)
-      this.barriers.apply(s.rails,this.chunks,this.index)
-    }
-    this.rig.update(mapMode?0:d,time)
-    if(mapMode){this.u.under.value=0;this.u.sight.value=4800}
-    else this.u.sight.value=this.view.sight
-    this.u.timedRun.value=Number(!mapMode&&!!(s.racing||s.competing))
-    if(!mapMode){
-      this.forte.update(d,time)
-      this.cascade.update(d,this.nature.density)
-      this.observatory.update(d,time)
-      this.timing.update(s)
-      this.porto.update(d,time)
-      this.wings.update(d,time)
-      this.villages.update(d)
-      this.funivia.update(d,time)
-      this.stella.update(d,time)
-    }
+    this.stream(d)
+    this.barriers.apply(s.rails,this.chunks,this.index)
+    this.rig.update(d,time)
+    this.u.sight.value=this.view.sight
+    this.u.timedRun.value=Number(!!(s.racing||s.competing))
+    this.forte.update(d,time)
+    this.cascade.update(d,this.nature.density)
+    this.observatory.update(d,time)
+    this.timing.update(s)
+    this.porto.update(d,time)
+    this.wings.update(d,time)
+    this.villages.update(d)
+    this.funivia.update(d,time)
+    this.stella.update(d,time)
     const shutter=this.motion&&!still&&!orbit
     this.updateCar(s,shutter)
     this.cockpit.depthEnabled=this.cabinDepth!==false&&this.adaptive&&!still&&!orbit
     this.positionCamera(s,orbit)
     this.lens.set(this.camera,this.car,orbit,this.cockpit)
-    if(mapMode){
-      this.worldMap.update(d,s.l,this.car.position,time)
-      // Drop any streamed road traffic left over from the previous mode.
-      this.updateTraffic(s,orbit,shutter)
-    }else{
-      this.updateTraffic(s,orbit,shutter)
-      this.rival.update(s,orbit,this.look.rear)
-    }
+    this.updateTraffic(s,orbit,shutter)
+    this.rival.update(s,orbit,this.look.rear)
     this.precipitation.update(s,this.camera,this.mainTarget.height)
     this.leaves.update(s,this.camera.position)
     this.trails.update(s,this.car,this.trafficPool)
@@ -657,66 +612,51 @@ export class Renderer {
     collectLamps(this.u.lampOutput.value,this.car,this.localCars,this.reflector)
     this.scene.updateMatrixWorld()
     const around=!!orbit||this.look.enabled||this.incident
-    if(!mapMode){
-      this.crinale.update(d,this.view,around)
-      this.bridges.update(d,this.view,around)
-      this.tunnels.update(d,this.view,around)
-      this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
-      this.soil.update(this.landscape,d)
-      this.ivy.update(this.nature,around,this.force)
-      this.sprigs.update(this.nature,around,this.force)
-      this.understory.update(this.nature,around,this.force,this.camera)
-      this.riva.update(this.nature,around,this.force,this.camera)
-    }
+    this.crinale.update(d,this.view,around)
+    this.bridges.update(d,this.view,around)
+    this.tunnels.update(d,this.view,around)
+    this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera,s.l||0,s.yaw||0)
+    this.soil.update(this.landscape,d,s.l||0)
+    this.ivy.update(this.nature,around,this.force)
+    this.sprigs.update(this.nature,around,this.force)
+    this.understory.update(this.nature,around,this.force,this.camera)
+    this.riva.update(this.nature,around,this.force,this.camera)
     const request=this.sunCache.begin(d,this.lightMark,this.scale,this.u.clock.value,this.force,still||!!orbit)
     this.sunCache.advance(this.u,d,this.u.clock.value,!!request)
     if(request)this.shadow(request)
-    if(!mapMode)this.basin.update(this.r,this.camera,this.force||this.prevView!==this.camIndex,!!orbit,this.view)
+    this.basin.update(this.r,this.camera,this.force||this.prevView!==this.camIndex,!!orbit,this.view)
     const reframe=this.force||this.prevView!==this.camIndex||!!orbit!==this.hadOrbit||
       this.look.cut||this.incident!==this.wasIncident||this.camIndex>=2&&this.look.enabled!==this.wasLooking
     const skip=this.scale<.932&&!reframe&&!orbit&&time>0
     const moving=this.adaptive&&skip&&this.scale<.842&&this.interleave!==false
-    if(mapMode){
-      const lateralShift=Math.abs((this.mapProbeL??Infinity)-s.l)
-      if(this.force||Math.abs(this.probeMark-d)>10||lateralShift>12||reframe){
-        this.worldMap.setPass(2)
-        this.cubeCam.position.copy(this.car.position)
-        this.cubeCam.position.y+=1.55
-        this.cubeCam.update(this.r,this.scene)
-        this.worldMap.setPass(0)
-        this.probeMark=d
-        this.mapProbeL=s.l
-      }
-    }else{
-      const schedule=reflectionSchedule(this.frame,skip,moving,!!request,
-        Math.abs(this.mirrorMark-d),Math.abs(s.yaw-this.mirrorYaw),Math.abs(this.probeMark-d),
-        this.frame-this.roadFrame,this.frame-this.paintFrame)
-      if(this.force||schedule&2){
-        this.reflections(d)
-        this.paintFrame=this.frame
-      }
-      if(reframe||(schedule&1)&&this.u.damp.value>.001){
-        this.roadFrame=this.frame
-        this.mirror(d)
-        this.mirrorMark=d
-        this.mirrorYaw=s.yaw
-      }
+    const schedule=reflectionSchedule(this.frame,skip,moving,!!request,
+      Math.abs(this.mirrorMark-d),Math.abs(s.yaw-this.mirrorYaw),Math.abs(this.probeMark-d),
+      this.frame-this.roadFrame,this.frame-this.paintFrame)
+    if(this.force||schedule&2){
+      this.reflections(d)
+      this.paintFrame=this.frame
+    }
+    if(reframe||(schedule&1)&&this.u.damp.value>.001){
+      this.roadFrame=this.frame
+      this.mirror(d)
+      this.mirrorMark=d
+      this.mirrorYaw=s.yaw
     }
     this.hadOrbit=!!orbit
     this.wasLooking=this.look.enabled
     this.wasIncident=this.incident
     if(this.cockpit.root.visible){
-      if(!mapMode)this.visible(d,165,102)
-      if(!mapMode)this.nature.selectPass(1)
+      this.visible(d,165,102)
+      this.nature.selectPass(1)
       this.cockpit.reflect(this.r,this.scene,s,this.car,reframe)
       const sunWidth=this.view.shadow||this.shadowTex?.width||0
       this.cockpit.sunMap.update(this.r,moving?Math.min(2048,sunWidth):sunWidth,!!orbit,reframe,moving)
     }
-    if(!mapMode)this.nature.selectPass(0)
+    this.nature.selectPass(0)
     this.optics.expose(this.camera,this.car,time,reframe,still||!!orbit||time===0,this.motion,0,this.lens)
     this.prevView=this.camIndex
     this.force=false
-    if(!mapMode)this.visible(d,around?this.view.back:74,this.view.ahead)
+    this.visible(d,around?this.view.back:74,this.view.ahead)
     this.r.setRenderTarget(this.mainTarget)
     const restore=beginCoachView(this.car,this.camera,!around&&this.camIndex<2&&!still,this.crashes.player)
     const cover=this.car.cover
@@ -725,11 +665,11 @@ export class Renderer {
       cover.visible=!!(this.bodyDepth!==false&&restore)
     }
     const combined=this.mergeStrips!==false&&this.adaptive&&!around&&!still
-    if(combined&&!mapMode)this.bands.begin(this.camera)
+    if(combined)this.bands.begin(this.camera)
     try{
       this.r.render(this.scene,this.camera)
     }finally{
-      if(combined&&!mapMode)this.bands.end()
+      if(combined)this.bands.end()
       restore?.()
       if(cover)cover.visible=false
     }
