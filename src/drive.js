@@ -3,7 +3,7 @@ import {stepCoat} from './patina.js'
 import {RailHistory} from './rails.js'
 import {resetRide} from './ride.js'
 import {lineup} from './motor.js'
-import {clamp,heading,stageAt,STAGE,LENGTH,FREE_WORLD_LIMIT} from './route.js'
+import {clamp,heading,stageAt,STAGE,LENGTH,FREE_WORLD_LIMIT,driveableHeight} from './route.js'
 import {setup,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V} from './contact.js'
 import {resetTraffic,updateTraffic,cruiseControls} from './traffic.js'
@@ -253,6 +253,12 @@ export class Drive {
     for(let i=0;i<count;i++){
       const before=this.d
       stepChassis(this,control,h)
+      // Water is a world boundary, not a drivable surface. Recover the car
+      // to the road at the same route station instead of leaving it submerged.
+      if(this.openWorld&&this.mode==='drive'&&driveableHeight(this.d,this.l)<-6.42){
+        this.recover()
+        break
+      }
       this.updateTraffic(h)
       for(const other of this.nearby){
         if(abs(other.d-this.d)>5.49)break
