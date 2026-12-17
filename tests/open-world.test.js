@@ -52,6 +52,23 @@ test('Free drive starts in San Luca on the original route and continues past the
   assert.ok(Number.isFinite(terrainHeight(s.d,s.l)))
 })
 
+
+test('Free roam recovers to the road instead of leaving the car underwater',()=>{
+  const events=[]
+  const s=new Drive(name=>events.push(name))
+  s.openWorld=true
+  s.trafficEnabled=false
+  s.reset(FREE_DRIVE_START.d,'drive')
+  s.l=-400
+  s.vel=20
+  assert.ok(driveableHeight(s.d,s.l)<-6.42,'the test point is in the water')
+  s.tick({throttle:0})
+  assert.equal(s.l,0)
+  assert.equal(s.vel,0)
+  assert.ok(events.includes('recover'))
+  assert.ok(driveableHeight(s.d,s.l)>-6.42,'the recovered car is back on the road')
+})
+
 test('Free drive never uses Tour steering to pull the car back toward the route',()=>{
   const s=new Drive()
   s.openWorld=true
