@@ -95,8 +95,8 @@ export class Strada {
     if(this.prefs.car)await this.select(this.prefs.car)
     else this.applyDesign()
     this.applyPrefs()
-    this.state.openWorld=true
-    this.state.reset(FREE_DRIVE_START.d,'drive')
+    this.state.openWorld=!staging
+    this.state.reset(staging?0:FREE_DRIVE_START.d,'drive')
     this.journey.begin(this.state)
     report(.55,'Preparing the light')
     await Promise.all([sample,warmDevice(game,(v,stage)=>report(.55+.4*v,stage),this.prefs.camera===4)])
@@ -175,7 +175,7 @@ export class Strada {
   resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
   restart(distance=0,mode=this.state.mode){
     this.state.difficulty=this.prefs.difficulty
-    this.state.openWorld=mode==='drive'
+    this.state.openWorld=!staging&&mode==='drive'
     this.state.reset(distance,mode)
     this.journey.begin(this.state)
     this.trial.start(this.state)
