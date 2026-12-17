@@ -263,20 +263,20 @@ function appendRoadStrip(b,axis,at,start,end,halfWidth,offset=0){
   }
 }
 
-function appendSidewalk(b,axis,at,start,end,side){
-  const w=2.25
+function appendSidewalk(b,axis,at,start,end,side,roadHalf){
+  const w=2.25,inner=roadHalf+.36,outer=inner+w
   const y=(d,l)=>cityTerrainHeight(d,l)+.16
   let points,uv
   if(axis==='D'){
-    const l0=at+side*9.1,l1=at+side*(9.1+w),d0=start,d1=end
+    const l0=at+side*inner,l1=at+side*outer,d0=start,d1=end
     points=[worldPos(d0,l0,y(d0,l0)),worldPos(d0,l1,y(d0,l1)),
       worldPos(d1,l1,y(d1,l1)),worldPos(d1,l0,y(d1,l0))]
-    uv=[[0,d0],[w,d0],[w,d1],[0,d1]]
+    uv=[[0,0],[1,0],[1,1],[0,1]]
   }else{
-    const d0=at+side*9.1,d1=at+side*(9.1+w),l0=start,l1=end
+    const d0=at+side*inner,d1=at+side*outer,l0=start,l1=end
     points=[worldPos(d0,l0,y(d0,l0)),worldPos(d1,l0,y(d1,l0)),
       worldPos(d1,l1,y(d1,l1)),worldPos(d0,l1,y(d0,l1))]
-    uv=[[0,l0],[w,l0],[w,l1],[0,l1]]
+    uv=[[0,0],[1,0],[1,1],[0,1]]
   }
   b.quad(points,uv,[0,1,0],[.52,.50,.46])
 }
@@ -286,17 +286,15 @@ function makeRoads(materials){
   const {minD,maxD,minL,maxL}=CITY_WORLD
   for(const r of roads){
     if(r.axis==='D'){
-      const start=minD-80,end=maxD+80,half=r.major?5.5:CITY_WORLD.halfWidth
-      appendRoadStrip(road,'D',r.at,start,end,half,-half-.3)
-      appendRoadStrip(road,'D',r.at,start,end,half,half+.3)
-      appendSidewalk(sidewalk,'D',r.at,start,end,-1)
-      appendSidewalk(sidewalk,'D',r.at,start,end,1)
+      const start=minD-80,end=maxD+80,half=r.major?8.5:4.6
+      appendRoadStrip(road,'D',r.at,start,end,half)
+      appendSidewalk(sidewalk,'D',r.at,start,end,-1,half)
+      appendSidewalk(sidewalk,'D',r.at,start,end,1,half)
     }else{
-      const start=minL-80,end=maxL+80,half=r.major?5.5:CITY_WORLD.halfWidth
-      appendRoadStrip(road,'L',r.at,start,end,half,-half-.3)
-      appendRoadStrip(road,'L',r.at,start,end,half,half+.3)
-      appendSidewalk(sidewalk,'L',r.at,start,end,-1)
-      appendSidewalk(sidewalk,'L',r.at,start,end,1)
+      const start=minL-80,end=maxL+80,half=r.major?8.5:4.6
+      appendRoadStrip(road,'L',r.at,start,end,half)
+      appendSidewalk(sidewalk,'L',r.at,start,end,-1,half)
+      appendSidewalk(sidewalk,'L',r.at,start,end,1,half)
     }
   }
   // A wide runway and taxiway connect the industrial terminal to the main grid.
@@ -326,7 +324,7 @@ function makeTerrain(material){
   }
   for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){
     const a=z*(nx+1)+x,b=a+1,c=b+nx+1,e=a+nx+1
-    indices.push(a,e,b,b,e,c)
+    indices.push(a,b,e,b,c,e)
   }
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -479,7 +477,7 @@ function makeDock(materials){
   for(const d of decks){
     const points=[worldPos(d,-4210,deckY(d,-4210)),worldPos(d,-4920,deckY(d,-4920)),
       worldPos(d+52,-4920,deckY(d+52,-4920)),worldPos(d+52,-4210,deckY(d+52,-4210))]
-    b.quad(points,[[0,0],[710,0],[710,52],[0,52]],[0,1,0],[.39,.37,.32])
+    b.quad(points,[[0,0],[1,0],[1,1],[0,1]],[0,1,0],[.39,.37,.32])
   }
   // Two container cranes, built as merged concrete and steel geometry.
   const box=(l,y,d,w,h,len,tint)=>{
@@ -518,7 +516,7 @@ function makeParkPaving(materials){
       worldPos(p.d+p.h/2,p.l+p.w/2,cityTerrainHeight(p.d+p.h/2,p.l+p.w/2)+.08),
       worldPos(p.d+p.h/2,p.l-p.w/2,cityTerrainHeight(p.d+p.h/2,p.l-p.w/2)+.08)
     ]
-    b.quad(corners,[[0,0],[p.w,0],[p.w,p.h],[0,p.h]],[0,1,0],[.33,.39,.25])
+    b.quad(corners,[[0,0],[1,0],[1,1],[0,1]],[0,1,0],[.33,.39,.25])
   }
   const mesh=new T.Mesh(b.geometry(),materials.hard)
   mesh.name='City parks / paving'
