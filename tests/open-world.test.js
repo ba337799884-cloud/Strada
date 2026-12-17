@@ -147,6 +147,24 @@ test('The free-drive island has continuous land and sea boundaries on both sides
 })
 
 
+
+test('Secondary island roads have physical contact heights matching their raised asphalt',()=>{
+  const bands=[600,1800,3000,4200,5300]
+  for(const distance of [1000,8217,14000,23000]){
+    for(const lateral of bands){
+      const ground=terrainHeight(distance,lateral)
+      if(ground> -6.27){
+        assert.ok(driveableHeight(distance,lateral)>=ground+.15,
+          `road at d=${distance}, l=${lateral} should raise the tyre contact surface`)
+      }
+    }
+  }
+  // A mapped road line submerged in the original western inlet cannot become
+  // a phantom solid surface when the renderer correctly hides its mesh.
+  const sea=terrainHeight(8217,-900)
+  if(sea<=-6.27)assert.equal(driveableHeight(8217,-900),sea)
+})
+
 test('Secondary west-road crossings bridge the sea inlet with a driveable deck',()=>{
   for(const distance of [850,8050,17050,23350]){
     for(const lateral of [-650,-500,-300,-190]){
