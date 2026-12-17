@@ -621,7 +621,7 @@ export async function loadVillages(u,renderer,images){
     for(const b of blocks)b.dispose()
     material.dispose();atlas.dispose();shelter.dispose();kit.clear();root.removeFromParent()
   }
-  return {root,update,dispose,plots}
+  return {root,update,dispose,plots,kit,material,atlas,shelter}
 }
 
 // Orthographic footprints on the two cobbled walks. They live at 8 texels/m
