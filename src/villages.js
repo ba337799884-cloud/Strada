@@ -4,14 +4,15 @@
 import * as T from 'three'
 import {binary} from './asset.js'
 import {materialImage} from './surface-images.js'
-import {towns,heading,curve,grade,bank,roadPoint,random,clamp} from './route.js'
+import {towns,heading,curve,grade,bank,roadPoint,groundPoint,random,clamp} from './route.js'
+import {settlements} from './world-design.js'
 import {common} from './light.js'
 
 const V=T.Vector3, cm=(r,g=r,b=r)=>[r,g,b]
 const STONE=1, LIMESTONE=2, COBBLES=3, IRON=7, PLATFORM=57
 const lightStone=cm(.922,.928,.935), mortar=cm(.74,.736,.716), coal=cm(.115,.11,.103)
 const uvScale=512, rgbaScale=220
-const MAP_W=2048, MAP_H=4096, PAVING_Y=2224
+const MAP_W=2048, MAP_H=8192, PAVING_Y=2224
 
 function villageSurface(u,atlas,shelter){
   atlas.anisotropy=4
@@ -28,7 +29,7 @@ function villageSurface(u,atlas,shelter){
       flat varying float tile,occupied;
       varying float localLamp;
       void main(){
-        shadeUV=uvShelter/vec2(16384.,32768.);
+        shadeUV=uvShelter/vec2(16384.,65536.);
         vec3 p=position;
         N=normal;
         Tint=info.rgb/220.;
@@ -197,18 +198,19 @@ const tintOptions=[cm(1),cm(.923,.976,.998),cm(.998,.912,.832),cm(.846,.861,.875
 const sideHeading=(d,side)=>heading(d)+side*Math.PI*.5
 
 class StreetBlock {
-  constructor(start,end){
-    this.start=start;this.end=end
-    this.center=roadPoint((start+end)*.5)
+  constructor(start,end,offset=0){
+    this.start=start;this.end=end;this.offset=offset
+    this.center=groundPoint((start+end)*.5,offset)
     this.items=[];this.faces=[]
     this.mesh=null;this.near=false
   }
   object(id,d,l,h,a,tone=cm(1),sx=1,sy=1,sz=1){
-    const p=roadPoint(d,l,h).sub(this.center)
-    const flat=id==='drain'||id==='leaves',side=Math.sign(l)
-    const tx=flat?-side*(grade(d)+l*(bank(d+.5)-bank(d-.5)))/(1-l*curve(d)):0
+    const p=groundPoint(d,l,h).sub(this.center)
+    const relative=l-this.offset
+    const flat=id==='drain'||id==='leaves',side=Math.sign(relative)
+    const tx=flat?-side*(grade(d)+relative*(bank(d+.5)-bank(d-.5)))/(1-relative*curve(d)):0
     const ty=flat?side*bank(d)+.037:0
-    this.items.push({id,p,d,l,si:Math.sin(a),co:Math.cos(a),tone,sx,sy,sz,tx,ty})
+    this.items.push({id,p,d,l,relative,si:Math.sin(a),co:Math.cos(a),tone,sx,sy,sz,tx,ty})
   }
   surface(a,b,c,d,slot,tone,w=1,h=1,off=0,detail=false){
     const n=c.clone().sub(a).cross(d.clone().sub(b)).normalize().multiplyScalar(127)
@@ -330,8 +332,8 @@ function* paving(block,side,source){
     if(i%4===0)yield
     const d=block.start+i*step
     function band(l0,h0,l1,h1,tile,tint,repeat=2.14,fine=false){
-      const a=roadPoint(d,side*l0,h0),b=roadPoint(d+step,side*l0,h0)
-      const c=roadPoint(d+step,side*l1,h1),e=roadPoint(d,side*l1,h1)
+      const a=groundPoint(d,source.offset+side*l0,h0),b=groundPoint(d+step,source.offset+side*l0,h0)
+      const c=groundPoint(d+step,source.offset+side*l1,h1),e=groundPoint(d,source.offset+side*l1,h1)
       const w=step/repeat,h=Math.hypot(l1-l0,h1-h0)/repeat
       const u=(d/repeat)%1
       if(side<0)block.surface(a,b,c,e,tile,tint,w,h,u,fine)
@@ -343,7 +345,7 @@ function* paving(block,side,source){
         const y=source.oy+(side>0?58:0)
         face.shelter=paths.map((v,k)=>Math.round(8*(k%2?y+2+(v-4.25)*8:source.ox+(v-block.start)*8)))
         if(tile===COBBLES){
-          const lights=source.lights.filter(o=>o.l*side>0&&Math.abs(o.d-d)<11)
+          const lights=source.lights.filter(o=>(o.l-source.offset)*side>0&&Math.abs(o.d-d)<11)
           if(lights.length){
             face.light=[0,2,4,6].map(k=>{
               const dx=paths[k+1]-4.617
@@ -380,10 +382,10 @@ function* paving(block,side,source){
   }
 }
 
-function cap(block,d,first,s){
+function cap(block,d,first,s,offset=0){
   function end(l0,l1,y0,y1,tone,tile,y2=y1){
-    const a=roadPoint(d,s*l0,y0),b=roadPoint(d,s*l1,y0)
-    const c=roadPoint(d,s*l1,y2),e=roadPoint(d,s*l0,y1)
+    const a=groundPoint(d,offset+s*l0,y0),b=groundPoint(d,offset+s*l1,y0)
+    const c=groundPoint(d,offset+s*l1,y2),e=groundPoint(d,offset+s*l0,y1)
     const w=(l1-l0)/2.15,h=(.5*(y1+y2)-y0)/2.15
     if(first===(s>0))block.surface(a,b,c,e,tile,tone,w,h)
     else block.surface(b,a,e,c,tile,tone,w,h)
@@ -428,26 +430,28 @@ function cable(block,a,b,sag,flags=false){
 // Reserve the church square, gateway and route marker before dividing plots.
 // Compensate for the shorter inside arc at the BACK of the houses, so corners
 // stay apart even on the two tight bends in Passo delle Aquile.
-function roadside(start,end,id){
+function roadside(start,end,id,offset=0){
   const count=Math.ceil((end-start)/80),width=(end-start)/count
-  const blocks=Array.from({length:count},(_,i)=>new StreetBlock(start+i*width,start+(i+1)*width))
+  const blocks=Array.from({length:count},(_,i)=>new StreetBlock(start+i*width,start+(i+1)*width,offset))
   const block=d=>blocks[clamp(Math.floor((d-start)/width),0,count-1)]
   const rng=random(0x5a4a1+id*173)
   const pick=list=>list[Math.floor(rng()*list.length)]
-  const church=plaza[id],gate=gateway[id]
+  const style=id%region.length
+  const church=offset===0&&id<plaza.length?plaza[id]:null
+  const gate=offset===0&&id<gateway.length?gateway[id]:null
   const neighbors=[]
-  const festoon={0:2266,2:8182,4:10803,8:21664}[id]
+  const festoon=offset===0?{0:2266,2:8182,4:10803,8:21664}[style]:null
   const beforeGate=(d,margin)=>gate&&Math.abs(gate-d)<margin
-  const marker=(d,s,margin)=>s===1&&Math.abs(8000-d)<margin
+  const marker=(d,s,margin)=>offset===0&&s===1&&Math.abs(8000-d)<margin
   const place=(name,d,s,l,h=pavement(l),a=0,tone=cm(1),sx=1,sy=1,sz=1)=>
-    block(d).object(name,d,l*s,h,sideHeading(d,s)-a,tone,sx,sy,sz)
+    block(d).object(name,d,offset+l*s,h,sideHeading(d,s)-a,tone,sx,sy,sz)
   const tree=(d,s,l=9.11)=>{
     const size=.792+rng()*.467
     place('cypress',d,s,l,pavement(l),rng()*6,cm(.853+rng()*.264),size,size,size)
   }
   for(const s of [-1,1]){
-    cap(blocks[0],start,true,s);cap(blocks.at(-1),end,false,s)
-    const roofs=region[id],used=[]
+    cap(blocks[0],start,true,s,offset);cap(blocks.at(-1),end,false,s,offset)
+    const roofs=region[style],used=[]
     const aroundChurch=(d,margin)=>church&&church.side===s&&Math.abs(d-church.d)<margin
     let d=start+9.3
     while(d<end-10){
@@ -463,7 +467,7 @@ function roadside(start,end,id){
       if(aroundChurch(center,clearance+17.6)){d=church.d+17.7;continue}
       const l=8.324+rng()*1.752
       const zone=Math.floor((center-start)/49)
-      const leftChance=density[id]+.241*Math.sin(zone*1.19+id)
+      const leftChance=density[style]+.241*Math.sin(zone*1.19+style)
       const build=s>0?rng()>.083:rng()<leftChance
       if(build){
         const shade=pick(tintOptions)
@@ -498,7 +502,7 @@ function roadside(start,end,id){
         }
       }else if(!marker(center,s,5)){
         if(s<0){
-          const kiosk=marketPlots.some(at=>Math.abs(center-at)<3.65)
+          const kiosk=offset===0&&marketPlots.some(at=>Math.abs(center-at)<3.65)
           const seat=rng()<.714
           if(seat||kiosk)place(kiosk?'kiosk':'bench',center,s,kiosk?8.766:9.23)
           else place('hortus',center,s,9.611)
@@ -510,7 +514,7 @@ function roadside(start,end,id){
           place('bench',center+2.357,s,9.786)
         }
       }
-      const gap=(s===1?2.19:2.86)+rng()*(id===2?2.471:4.335)
+      const gap=(s===1?2.19:2.86)+rng()*(style===2?2.471:4.335)
       if(build&&gap>3.64&&!beforeGate(edge,7.44)&&!marker(edge,s,4.77)&&!aroundChurch(edge,20.72)){
         tree(edge+gap*.5,s,9.197)
       }
@@ -527,14 +531,14 @@ function roadside(start,end,id){
         place('pole',d,s,5.638)
         if(previous&&d-previous<31&&!beforeGate((previous+d)*.5,17.4)){
           for(const y of [5.232,6.055]){
-            const a=roadPoint(previous,y,pavement(5.638)+6.721)
-            const b=roadPoint(d,y,pavement(5.638)+6.721)
+            const a=groundPoint(previous,offset+y,pavement(5.638)+6.721)
+            const b=groundPoint(d,offset+y,pavement(5.638)+6.721)
             cable(block(d),a,b,.652)
           }
         }
         previous=d
       }else previous=null
-      if(!post)place((id===0||id===2||id===4||id===8)&&Math.sin(d)>.046?'lanterna':'lamp',d,s,5.417)
+      if(!post)place((style===0||style===2||style===4||style===8)&&Math.sin(d)>.046?'lanterna':'lamp',d,s,5.417)
     }
     const detail=random(0xb738+id*332+s)
     for(let d=start+(s>0?7:13);d<end-3;d+=21+detail()*6){
@@ -568,7 +572,7 @@ function roadside(start,end,id){
     for(let i=0;i<3;i++){
       const d=festoon+i*9.161
       for(const s of [-1,1])place('pole',d,s,5.97)
-      cable(block(d),roadPoint(d,-5.97,6.719+pavement(5.97)),roadPoint(d,5.97,6.719+pavement(5.97)),.687,true)
+      cable(block(d),groundPoint(d,offset-5.97,6.719+pavement(5.97)),groundPoint(d,offset+5.97,6.719+pavement(5.97)),.687,true)
     }
   }
   return blocks
@@ -582,7 +586,9 @@ export async function loadVillages(u,renderer,images){
     }),materialImage('villages.webp',images)
   ])
   const {kit,ao}=await unpack(buffer)
-  const blocks=towns.flatMap(([a,b],i)=>roadside(a,b,i))
+  const blocks=towns.flatMap(([a,b],i)=>roadside(a,b,i,0)).concat(
+    settlements.flatMap((town,i)=>roadside(town.start,town.end,10+i,town.offset))
+  )
   const shelter=streetShadows(blocks,ao)
   const plots=[]
   for(const block of blocks)for(const obj of block.items){
@@ -593,15 +599,17 @@ export async function loadVillages(u,renderer,images){
   renderer?.initTexture(atlas);renderer?.initTexture(shelter)
   const root=new T.Group()
   root.name='Case di lago'
-  let last=-Infinity,warming=false
-  function update(d){
-    if(!warming&&Math.abs(d-last)<.71)return
-    last=d
+  let last=-Infinity,lastL=0,warming=false
+  function update(d,l=0){
+    if(!warming&&Math.abs(d-last)<.71&&Math.abs(l-lastL)<35)return
+    last=d;lastL=l
+    const player=groundPoint(d,l)
     const sight=clamp(u.sight.value,350,1420)
     let next=null,lod=false,need=Infinity
     for(const b of blocks){
       const behind=d-b.end
-      const dist=Math.max(b.start-d,behind)
+      const dx=b.center.x-player.x,dz=b.center.z-player.z
+      const dist=Math.hypot(dx,dz)
       if(dist>sight+171||behind>317){b.dispose();continue}
       const near=dist<109||(b.near&&dist<206)
       const visible=dist<sight&&behind<206
@@ -666,9 +674,9 @@ function streetShadows(blocks,pixels){
       }
     }
     for(const obj of items){
-      const {id,d,l,sx,sy}=obj
+      const {id,d,l,relative,sx,sy}=obj
       if(d<b.start-20||d>b.end+20||id==='drain'||id==='leaves')continue
-      const s=Math.sign(l),q=Math.abs(l)
+      const s=Math.sign(relative),q=Math.abs(relative)
       if(id==='Porta'){
         for(const j of [-1,1])stamp(j,d,6.752,1.664,1.118,.821,.781)
       }else if(foot[id]){

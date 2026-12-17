@@ -2,7 +2,7 @@
 // Terrain, placement and the route map use these same survey stations.
 import {altitude,bank,bridges,groundPoint,heading,ranges,roadPoint,smooth} from './route.js'
 
-export const cuts=[4.235,4.54,4.97,5.57,6.24,7.19,8.35,9.43,11.02,13.43,16.58,20.64,25.9,32,36.4,41,46.6,53,59.7,66,71,79.7,88,97,108.5,121,135,150.5,167,182,202,331,468,520,580,650,730,820,920,1030,1150,1280,1420,1560]
+export const cuts=[4.235,4.54,4.97,5.57,6.24,7.19,8.35,9.43,11.02,13.43,16.58,20.64,25.9,32,36.4,41,46.6,53,59.7,66,71,79.7,88,97,108.5,121,135,150.5,167,182,202,331,468,520,580,650,730,820,920,1030,1150,1280,1420,1560,1750,1950,2200,2500,2850,3250,3700,4200,4750,5350,5950,6550,7150,7600]
 const {sin,cos,abs,min,max}=Math
 function inTriangle(x,z,a,b,c){
   const u=b.x-a.x,v=b.z-a.z,w=c.x-a.x,t=c.z-a.z

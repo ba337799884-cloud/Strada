@@ -71,7 +71,7 @@ test('Free drive never uses Tour steering to pull the car back toward the route'
 
 test('Open-world terrain is continuous, wide and non-folding on both sides of the highway',()=>{
   for(const distance of [100,8217,14000,23900]){
-    for(const lateral of [-1500,-900,-420,-180,-32,0,32,180,420,900,1500]){
+    for(const lateral of [-6800,-5400,-3200,-1500,-900,-420,-180,-32,0,32,180,420,900,1500,3200,5400,6800]){
       const height=terrainHeight(distance,lateral)
       const point=groundPoint(distance,lateral)
       const frame=worldFrame(distance,lateral)
@@ -84,7 +84,7 @@ test('Open-world terrain is continuous, wide and non-folding on both sides of th
     }
   }
   assert.equal(FREE_WORLD_LIMIT.distance,1400)
-  assert.equal(FREE_WORLD_LIMIT.lateral,1540)
+  assert.equal(FREE_WORLD_LIMIT.lateral,7000)
   assert.ok(terrainHeight(8217,-1200)>0,'the outer coastline should rise above the sea')
 })
 
@@ -111,5 +111,15 @@ test('Free-roam steering physically turns the car left and right',()=>{
   for(const s of [right,left]){
     assert.ok(Math.abs(s.l)<=FREE_WORLD_LIMIT.lateral)
     assert.ok(s.d>=-FREE_WORLD_LIMIT.distance&&s.d<=LENGTH+FREE_WORLD_LIMIT.distance)
+  }
+})
+
+
+test('The free-drive island has continuous land and sea boundaries on both sides',()=>{
+  for(const distance of [1000,8217,14000,23000]){
+    assert.ok(terrainHeight(distance,2500)>0,'the east side should remain land')
+    assert.ok(terrainHeight(distance,-2500)>0,'the western outer island should remain land')
+    assert.ok(terrainHeight(distance,7000)<0,'the east coast should meet the sea')
+    assert.ok(terrainHeight(distance,-7000)<0,'the west coast should meet the sea')
   }
 })

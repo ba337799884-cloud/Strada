@@ -126,7 +126,7 @@ export function direction(d,target=new Vector3()){
 // hillside continues along the world X axis, matching the authored terrain
 // triangles and every landmark clearance. The wider cuts make that same
 // continuous surface explorable rather than changing the road's local frame.
-export const FREE_WORLD_LIMIT=Object.freeze({distance:1400,lateral:1540})
+export const FREE_WORLD_LIMIT=Object.freeze({distance:1400,lateral:7000})
 export function sidePoint(d,l,h=0,target=new Vector3()){
   const limited=clamp(l,-32,32)
   roadPoint(d,limited,h,target)
@@ -175,7 +175,7 @@ export function drift(d,l){
   const pile=noise(d*.056,Math.sign(l)*8+.047*width)+.313*noise(d*.311,l*.651)
   return (.023+.287*smooth(-.223,.794,pile))*line*verge
 }
-export function terrainHeight(d,l){
+function terrainHeightBase(d,l){
   if(l< -32){
     // Keep a real sea channel beside the highway, then raise a second
     // wooded coastline beyond it so the negative side is explorable too.
@@ -187,7 +187,7 @@ export function terrainHeight(d,l){
       const land=altitude(d)+9+Math.min(112,inland*.39)*(.68+.52*broad)+detail*5.4
       return mix(-7,land,smooth(0,220,inland))
     }
-    const edge=terrainHeight(d,-32)
+    const edge=terrainHeightBase(d,-32)
     if(edge<0)return -7
     const wood=blend(d,forests,76)
     const broad=noise(d*.0082,62.59),bay=noise(d*.021,19.36)
@@ -269,6 +269,27 @@ export function terrainHeight(d,l){
   }
   if(l< -29)final-=(-(l+29)/54)*Math.max(0,final+5)*.81
   return final
+}
+
+// Irregular island silhouette, widest through the inhabited middle.
+export function coastWidth(d,side=1){
+  const profile=[5050,5550,6280,6120,5740,6300,4850]
+  const q=clamp(d/STAGE,0,6)
+  const i=Math.min(5,Math.floor(q)),f=smooth(0,1,q-i)
+  const nominal=mix(profile[i],profile[i+1],f)
+  const taper=smooth(-900,2200,d)*(1-smooth(LENGTH-2200,LENGTH+900,d))
+  const core=2450+(nominal-2450)*taper
+  const coves=220*Math.sin(d*.00067+side*1.13)+104*Math.sin(d*.00191-side*.87)
+  const erosion=noise(d*.00143,side*31.7)*126
+  return clamp(core+coves+erosion,3200,6500)
+}
+
+// Fade the outer terrain into the sea without changing the surveyed road.
+export function terrainHeight(d,l){
+  const ground=terrainHeightBase(d,l)
+  const edge=coastWidth(d,l<0?-1:1)
+  const sea=smooth(edge-280,edge+170,Math.abs(l))
+  return mix(ground,-7.65,sea)
 }
 export function groundPoint(d,l,h=0){
   const v=sidePoint(d,l);v.y=terrainHeight(d,l)+h

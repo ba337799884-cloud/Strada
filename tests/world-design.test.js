@@ -27,3 +27,14 @@ test('The original timed stages and route finish remain unchanged',()=>{
     'Lago di Sera','Bosco Verde','San Luca','Val di Rocca','Passo delle Aquile','Costa d’Oro'
   ])
 })
+
+
+test('The open-world island has a connected secondary road grid and outlying towns',async()=>{
+  const {mapRoadBands,mapCrossings,settlements,secondaryRoadClearance}=await import('../src/world-design.js')
+  assert.ok(mapRoadBands.length>=10)
+  assert.ok(mapCrossings.length>=20)
+  assert.ok(settlements.length>=8)
+  assert.equal(secondaryRoadClearance(1200,600,8),true)
+  assert.equal(secondaryRoadClearance(850,4500,8),true)
+  assert.equal(secondaryRoadClearance(1200,0,8),false)
+})

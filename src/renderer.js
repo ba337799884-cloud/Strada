@@ -19,6 +19,7 @@ import {profiles,renderPixelCap,screenScale,effectPlan,reflectionSchedule} from 
 import {reflectionBand} from './reflection-band.js'
 import {signage} from './signage.js'
 import {surfaceMaterials} from './surface.js'
+import {createIslandMap} from './island-map.js'
 import {Landscape} from './landscape.js'
 import {corridor} from './road.js'
 import {RoadBands} from './road-bands.js'
@@ -179,6 +180,9 @@ export class Renderer {
     this.cockpit=cockpit
     this.scene.add(villages.root,bridges.root,basin.root,cockpit.root,tunnels.root,funivia.root,stella.root)
     this.materials=surfaceMaterials(this.u)
+    this.islandMap=createIslandMap(this.materials.road,this.u)
+    this.stage.add(this.islandMap)
+    this.stage.updateMatrixWorld(true)
     this.nature=new Nature(habitat,this.u,this.landscape,relief,strata,bankBeds)
     this.nature.view=this.view
     this.nature.density=this.view.density
@@ -598,7 +602,7 @@ export class Renderer {
     this.timing.update(s)
     this.porto.update(d,time)
     this.wings.update(d,time)
-    this.villages.update(d)
+    this.villages.update(d,s.l)
     this.funivia.update(d,time)
     this.stella.update(d,time)
     const shutter=this.motion&&!still&&!orbit

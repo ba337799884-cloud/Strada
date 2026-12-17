@@ -8,6 +8,7 @@ import {cuts} from './verge-ground.js'
 import {underplant} from './underplant.js'
 import {beds} from './bedding.js'
 import {footholds} from './argine-sites.js'
+import {secondaryRoadClearance} from './world-design.js'
 export {cuts}
 export const STRIDE=20
 const crown=[[17.37,19.37],[18.54,19.09],[16.42,22.58],[11.125,22.224],[3.957,16.827]]
@@ -72,6 +73,7 @@ export function scatter(index){
   // Protect the survey envelopes of the final promenade and the high lift.
   const plaza=(d,l)=>l<0?d>=23882&&d<24132:d>=23947&&d<24018&&l<14
   function tree(d,l,id,h,a,far=false){
+    if(secondaryRoadClearance(d,l,12.5))return
     if(Math.abs(l)<24&&ranges(d,towns,7))return
     const p=ground(d,l,far?-.688:-.471)
     if(p.y<.28||Math.abs(l)<10.4&&ranges(d,tunnels,14))return
@@ -124,6 +126,7 @@ export function scatter(index){
       1.26*h*Math.abs(Math.sin(roll))*Math.cos(yaw)+1.21*h*Math.abs(Math.sin(tilt)*Math.sin(yaw)))
     let l=s*(offset+footprint)+(s>0&&id<9?creekExtent(d)*(creekWidth(d)-4.993):0)
     if(h>.25)l+=s*signPocket(d,l,1.24*depth+.6*w,footprint*.937)
+    if(secondaryRoadClearance(d,l,8.5))return
     if(cascadeClearing(d,l,Math.min(5.5,depth)))return
     if(plaza(d,l)||s>0&&d>17269&&d<17286&&id<9)return
     if(s<0&&d>17060&&d<17220&&h>1.14)return
@@ -181,10 +184,10 @@ export function scatter(index){
       }
     }
     // A dense belt of lower-cost crowns beyond the immediate shoulder.
-    for(let j=0;j<255;j++){
+    for(let j=0;j<560;j++){
       const d=u(start,end)
       if(ranges(d,bridges,22)&&s<0)continue
-      const l=s*(24+Math.pow(rng(),1.42)*1425)
+      const l=s*(24+Math.pow(rng(),1.42)*6500)
       if(s<0&&d>-30&&d<137)continue
       if(s<0&&l<-30&&blend(d,forests,12)<.5&&rng()>.52)continue
       const n=noise(d*.015,l*.032)
