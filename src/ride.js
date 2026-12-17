@@ -109,7 +109,7 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
   const mapMode=!!(s.mapMode&&s.mode==='drive')
   const bridge=mapMode?null:ranges(s.d,bridges,5)
   const wet=s.wetness*(1-.64*s.lamps)
-  const sampler=wet>0&&typeof s.sampleWater==='function'?s.sampleWater:null
+  const sampler=!mapMode&&wet>0&&typeof s.sampleWater==='function'?s.sampleWater:null
   const loss=.016+.073*smooth(7,47,speed)+.012*s.rain
   const filmDrag=min(.51,.000138*speed*speed)
   const join=1-exp(-dt*(19+speed*2.7)),shed=1-exp(-dt*(12+speed*1.35))
