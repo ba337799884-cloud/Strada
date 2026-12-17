@@ -88,18 +88,28 @@ test('Open-world terrain is continuous, wide and non-folding on both sides of th
   assert.ok(terrainHeight(8217,-1200)>0,'the outer coastline should rise above the sea')
 })
 
-test('Free-roam steering responds in both directions away from the highway',()=>{
-  const s=new Drive()
-  s.openWorld=true
-  s.trafficEnabled=false
-  s.reset(FREE_DRIVE_START.d,'drive')
-  s.l=820
-  s.vel=22
-  for(let i=0;i<72;i++)s.tick({throttle:.25,turn:1})
-  assert.ok(s.steer>0)
-  assert.ok(Number.isFinite(groundPoint(s.d,s.l).y))
-  for(let i=0;i<90;i++)s.tick({throttle:.25,turn:-1})
-  assert.ok(s.steer<0)
-  assert.ok(Math.abs(s.l)<=FREE_WORLD_LIMIT.lateral)
-  assert.ok(s.d>=-FREE_WORLD_LIMIT.distance&&s.d<=LENGTH+FREE_WORLD_LIMIT.distance)
+test('Free-roam steering physically turns the car left and right',()=>{
+  function driveWithTurn(turn){
+    const s=new Drive()
+    s.openWorld=true
+    s.trafficEnabled=false
+    s.reset(FREE_DRIVE_START.d,'drive')
+    s.vel=24
+    for(let i=0;i<180;i++)s.tick({throttle:0,turn})
+    return s
+  }
+  const right=driveWithTurn(1)
+  const left=driveWithTurn(-1)
+  assert.ok(right.steer>0&&left.steer<0)
+  assert.ok(right.yaw>0, `right steering should create positive yaw, got ${right.yaw}`)
+  assert.ok(left.yaw<0, `left steering should create negative yaw, got ${left.yaw}`)
+  assert.ok(right.l>FREE_DRIVE_START.l+.25, `right turn should move right, got ${right.l}`)
+  assert.ok(left.l<FREE_DRIVE_START.l-.25, `left turn should move left, got ${left.l}`)
+  assert.ok(right.d>FREE_DRIVE_START.d&&left.d>FREE_DRIVE_START.d)
+  assert.ok(Number.isFinite(groundPoint(right.d,right.l).y))
+  assert.ok(Number.isFinite(groundPoint(left.d,left.l).y))
+  for(const s of [right,left]){
+    assert.ok(Math.abs(s.l)<=FREE_WORLD_LIMIT.lateral)
+    assert.ok(s.d>=-FREE_WORLD_LIMIT.distance&&s.d<=LENGTH+FREE_WORLD_LIMIT.distance)
+  }
 })
