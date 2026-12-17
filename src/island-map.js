@@ -4,7 +4,6 @@ import {mapRoadBands,mapCrossings} from './world-design.js'
 import {common} from './light.js'
 
 const WATER_LEVEL=-6.42
-const ROAD_LIFT=.17
 const ROAD_HALF_WIDTH=4.12
 
 function roadHeight(d,l){
