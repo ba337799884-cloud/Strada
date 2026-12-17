@@ -474,6 +474,14 @@ export class Strada {
         return
       }
     }
+    // The full-screen map is a DOM canvas and pauses driving. Do not keep
+    // rendering or refining the hidden 3D scene underneath it.
+    if(this.hud.mapOpen){
+      this.lastDraw=now
+      this.dirty=false
+      this.samples=1
+      return
+    }
     this.lastDraw=now
     this.dirty=false
     this.samples=1
