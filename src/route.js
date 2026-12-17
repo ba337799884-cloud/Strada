@@ -305,8 +305,11 @@ export function driveableHeight(d,l){
   const station=850+900*Math.round((d-850)/900)
   const across=Math.abs(d-station)
   if(station<850||station>23350||across>4.8)return terrainHeight(d,l)
-  const road=islandRoadHeight(d,l)
-  return mix(terrainHeight(d,l),road,1-smooth(3.82,4.8,across))
+  const ground=terrainHeight(d,l),road=islandRoadHeight(d,l)
+  // Do not treat the submerged start of the ramp as a solid road. The
+  // crossing becomes driveable exactly where its mesh clears the water plane.
+  if(road< -6.27)return ground
+  return mix(ground,road,1-smooth(3.82,4.8,across))
 }
 export function driveablePoint(d,l,h=0,target=new Vector3()){
   const p=sidePoint(d,l,0,target)
