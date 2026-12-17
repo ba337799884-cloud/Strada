@@ -38,7 +38,7 @@ class Pen{
 }
 globalThis.__STRADA_TEST_MODE__=true
 Object.assign(globalThis,{
-  window,document,devicePixelRatio:1,location:{search:'?test=1'},Path2D:Pen,matchMedia:()=>({matches:false}),
+  window,document,devicePixelRatio:1,location:{search:''},Path2D:Pen,matchMedia:()=>({matches:false}),
   localStorage:{setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k),removeItem:k=>saved.delete(k)},
   addEventListener:(type,fn)=>listeners.set(type,fn),requestAnimationFrame:()=>{}
 })
