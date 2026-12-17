@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {SurfaceImages,handheld,mipSize} from '../src/surface-images.js'
+import {SurfaceImages,handheld,mipSize,sharpenSurfaceSampling} from '../src/surface-images.js'
 import {renderPixelCap,profiles} from '../src/fidelity.js'
 
 test('Only handheld Auto and Low cap the offscreen buffers below their desktop preset',()=>{
@@ -52,4 +52,13 @@ test('Upgrading an existing handheld source keeps the texture reference and free
   assert.equal(texture.image.width,3072)
   assert.equal(closed,1)
   assert.equal(disposed,2)
+})
+
+test('World textures use high anisotropy for sharper roads, ground and foliage at grazing angles',()=>{
+  const texture={}
+  assert.equal(sharpenSurfaceSampling(texture),texture)
+  assert.equal(texture.anisotropy,8)
+  sharpenSurfaceSampling(texture,4)
+  assert.equal(texture.anisotropy,4)
+  assert.equal(sharpenSurfaceSampling(null),null)
 })

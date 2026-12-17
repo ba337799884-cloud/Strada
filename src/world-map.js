@@ -82,14 +82,13 @@ function drawGrid(ctx){
 
 function drawRoads(ctx){
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round'
-  // The original highway remains visible as one continuous route.
+  // Main scenic highway and the secondary free-roam street network.
   const highway=[]
   for(let d=0;d<=LENGTH;d+=36)highway.push(roadPoint(d))
   ctx.beginPath();trace(ctx,highway)
   ctx.lineWidth=5.2;ctx.strokeStyle='#09151a';ctx.stroke()
   ctx.lineWidth=2.6;ctx.strokeStyle=MAIN_ROAD;ctx.stroke()
 
-  // Longitudinal streets are clipped to the island's natural coastline.
   for(const road of mapRoadBands){
     strokeWorldLine(ctx,()=>road.l,52,(d,l)=>terrainHeight(d,l)>-6.42,1.65,SIDE_ROAD)
   }
@@ -97,7 +96,6 @@ function drawRoads(ctx){
     strokeWorldLine(ctx,d=>side*(coastWidth(d,side)-560),52,(d,l)=>terrainHeight(d,l)>-6.42,1.85,WATER_ROAD)
   }
 
-  // Draw the bridges only where their road surface actually clears the sea.
   for(const station of mapCrossings){
     const points=[]
     for(let l=-6900;l<=6900;l+=34){
@@ -125,15 +123,15 @@ function drawLabels(ctx){
     ctx.fillStyle='#d9e5d9b9'
     ctx.fillText(region.name.toUpperCase(),x,y-20)
   }
-  for(let i=0;i<settlements.length;i++){
-    const town=settlements[i],d=(town.start+town.end)*.5
+  for(const town of settlements){
+    const d=(town.start+town.end)*.5
     const p=sidePoint(d,town.offset),[x,y]=project(p)
     ctx.beginPath();ctx.arc(x,y,5.2,0,Math.PI*2)
     ctx.fillStyle='#ffc768';ctx.fill()
     ctx.lineWidth=2;ctx.strokeStyle='#101d20';ctx.stroke()
-    ctx.font='500 11px "Segoe UI",Arial,sans-serif'
+    ctx.font='600 11px "Segoe UI",Arial,sans-serif'
     ctx.fillStyle='#f3e4bd'
-    ctx.fillText('TOWN '+String(i+1).padStart(2,'0'),x,y-14)
+    ctx.fillText((town.name||'TOWN').toUpperCase(),x,y-14)
   }
   ctx.restore()
 }
@@ -169,9 +167,9 @@ export function drawWorldMap(canvas,s){
   ctx.save()
   ctx.textAlign='left';ctx.textBaseline='top'
   ctx.font='700 18px "Segoe UI",Arial,sans-serif';ctx.fillStyle='#f4f3e9'
-  ctx.fillText('STRADA  /  WORLD MAP',42,30)
+  ctx.fillText('STRADA  /  ISLAND FREE ROAM',42,30)
   ctx.font='500 12px "Segoe UI",Arial,sans-serif';ctx.fillStyle='#bacac7'
-  ctx.fillText('FREE ROAM  ·  '+(s.kmh||0).toFixed(0)+' KM/H  ·  '+(s.d/1000).toFixed(2)+' KM FROM START',42,57)
+  ctx.fillText('OPEN WORLD  ·  '+(s.kmh||0).toFixed(0)+' KM/H  ·  '+(s.d/1000).toFixed(2)+' KM FROM START',42,57)
   ctx.textAlign='right';ctx.fillStyle='#d9e5d9';ctx.fillText('N ↑',WIDTH-42,35)
   ctx.restore()
 }

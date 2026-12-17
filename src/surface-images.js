@@ -1,3 +1,11 @@
+export function sharpenSurfaceSampling(texture,anisotropy=8){
+  if(!texture)return texture
+  // WebGLRenderer clamps this to the device limit. Higher anisotropy keeps
+  // road grain, gravel, bark and foliage legible at shallow viewing angles.
+  texture.anisotropy=Math.max(1,anisotropy)
+  return texture
+}
+
 import * as T from 'three'
 import {asset} from './asset.js'
 

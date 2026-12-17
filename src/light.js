@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {lampField} from './lamp-field.js'
 import {climate} from './climate.js'
-import {materialImage} from './surface-images.js'
+import {materialImage,sharpenSurfaceSampling} from './surface-images.js'
 import {tunnelLampColors} from './tunnels-light.js'
 import {mix,smooth,tunnels,ranges,tunnelShade} from './route.js'
 
@@ -14,8 +14,7 @@ export async function fetchMaps(names,onLoad,images){
     t.name=key
     t.wrapS=t.wrapT=T.RepeatWrapping
     if(['luce','tramonto','aretes'].includes(key))t.wrapT=T.ClampToEdgeWrapping
-    if(['weather','chip'].includes(key))t.anisotropy=4
-    if(['bark','schist','slate'].includes(key))t.anisotropy=2
+    sharpenSurfaceSampling(t,8)
     onLoad?.()
     return [key,{value:t}]
   }))
