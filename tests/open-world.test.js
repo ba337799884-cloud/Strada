@@ -35,7 +35,7 @@ test('Time trials keep the original barrier contact rules even if the preference
   assert.ok(s.contact)
 })
 
-test('Free drive starts in San Luca on the original route and continues past the road finish',()=>{
+test('Free drive starts on a secondary San Luca street and continues past the road finish',()=>{
   const s=new Drive()
   s.openWorld=true
   s.trafficEnabled=false
@@ -44,6 +44,8 @@ test('Free drive starts in San Luca on the original route and continues past the
   assert.equal(s.openWorld,true)
   assert.equal(s.d,FREE_DRIVE_START.d)
   assert.equal(s.l,FREE_DRIVE_START.l)
+  assert.ok(driveableHeight(s.d,s.l)>=terrainHeight(s.d,s.l)+.15,
+    'the spawn should be on a raised secondary town street')
   s.l=24
   for(let i=0;i<240;i++)s.tick({throttle:1})
   assert.ok(s.d>FREE_DRIVE_START.d)
