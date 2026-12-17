@@ -11,6 +11,7 @@ const paths={
   arrow:'<path d="m9 6 6 6-6 6"/>',
   left:'<path d="m15 6-6 6 6 6"/>',
   pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.9"/>',
+  world:'<circle cx="12" cy="12" r="9.5"/><path d="M2.8 12h18.4M12 2.5c2.6 2.7 3.9 5.9 3.9 9.5s-1.3 6.8-3.9 9.5c-2.6-2.7-3.9-5.9-3.9-9.5s1.3-6.8 3.9-9.5Z"/>',
   pause:'<path stroke-width="3.3" stroke-linecap="square" d="M8 5v14m8-14v14"/>',
   resume:'<path d="M6 3.5v17L20 12z"/>',
   restart:'<path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6"/>',
