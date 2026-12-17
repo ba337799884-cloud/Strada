@@ -63,10 +63,10 @@ export function compass(canvas,chart){
       cityRect(s,13100,2450,550,430,'#58625b')
       cityRect(s,15350,2500,420,340,'#59645c')
       cityRect(s,14850,-3400,480,360,'#566158')
-      cityRect(s,9350,3850,80,2260,'#3c4448')
-      cityRect(s,14400,-3950,1000,130,'#5d7460')
+      cityRect(s,9100,-3600,80,2260,'#3c4448')
+      cityRect(s,9150,-4450,1000,130,'#5d7460')
       // Airport runway markings.
-      const runwayX=(3850-s.l)*scale,runwayY=-(9350-s.d)*scale
+      const runwayX=(-3600-s.l)*scale,runwayY=-(9100-s.d)*scale
       c.fillStyle='#aab2b3';c.fillRect(runwayX-1.1,runwayY-20.7,2.2,41.4)
       c.fillStyle='#e9e8d9'
       for(let j=0;j<13;j++)c.fillRect(runwayX-.55,runwayY-18.8+j*3.1,1.1,1.45)
