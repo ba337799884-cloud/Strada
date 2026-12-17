@@ -421,6 +421,74 @@ function houseLots(){
   return lots
 }
 
+function cityCollisionBoxes(){
+  const boxes=[]
+  const add=(d,l,w,depth,angle=0)=>{
+    const quarter=Math.abs(Math.round(angle/(PI/2)))%2
+    if(quarter)[w,depth]=[depth,w]
+    boxes.push({d,l,halfD:depth*.5,halfL:w*.5})
+  }
+  const styles=[[.36,.43,.5],[.26,.34,.43],[.49,.52,.54],[.34,.39,.43],[.53,.45,.35]]
+  let seed=381
+  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+  for(let d=10500;d<=12800;d+=390){
+    for(let l=-1420;l<=1420;l+=390){
+      if(rand()<.16)continue
+      const w=34+rand()*29,depth=35+rand()*31
+      rand() // height
+      const angle=Math.floor(rand()*4)*Math.PI/2
+      rand() // facade tint
+      add(d+(rand()-.5)*54,l+(rand()-.5)*54,w,depth,angle)
+    }
+  }
+  // Four skyline anchors.
+  for(const t of [
+    {d:11760,l:-720,w:64,depth:67},
+    {d:12120,l:460,w:72,depth:62},
+    {d:11380,l:1040,w:54,depth:68},
+    {d:12540,l:-1030,w:61,depth:59}
+  ])add(t.d,t.l,t.w,t.depth)
+  // Warehouses and the airport terminal.
+  for(let i=0;i<13;i++)add(8500+i*73,-3100+(i%3)*125,92,64)
+  for(let i=0;i<7;i++)add(8950+i*84,3100+(i%2)*115,88,54)
+  // The exact same deterministic suburban house lots used by the render.
+  for(const lot of houseLots())add(lot.d,lot.l,16*lot.sx,18*lot.sz,lot.angle)
+  return boxes
+}
+const citySolids=cityCollisionBoxes()
+
+// Resolve the car against simple oriented-footprint approximations of the
+// static building masses. A small car footprint is projected into map axes;
+// repeated solver passes also separate it from close building corners.
+export function resolveCityCollision(s){
+  if(!s?.mapMode||s.mode!=='drive')return false
+  const halfForward=2.45,halfSide=1.22
+  const c=Math.abs(Math.cos(s.yaw||0)),r=Math.abs(Math.sin(s.yaw||0))
+  const carHalfL=halfForward*r+halfSide*c
+  const carHalfD=halfForward*c+halfSide*r
+  let hit=false
+  for(let pass=0;pass<2;pass++){
+    for(const box of citySolids){
+      const dx=s.l-box.l,dd=s.d-box.d
+      const overlapL=box.halfL+carHalfL-Math.abs(dx)
+      const overlapD=box.halfD+carHalfD-Math.abs(dd)
+      if(overlapL<=0||overlapD<=0)continue
+      hit=true
+      if(overlapL<overlapD){
+        const side=Math.sign(dx)||Math.sign(s.sideVel)||1
+        s.l=box.l+side*(box.halfL+carHalfL+.012)
+        s.sideVel=0
+      }else{
+        const side=Math.sign(dd)||Math.sign(s.vel)||1
+        s.d=box.d+side*(box.halfD+carHalfD+.012)
+        s.vel=0
+      }
+      s.rot*=.42
+    }
+  }
+  return hit
+}
+
 function addPrimitives(builder){
   const cylinder=(cx,cy,cz,radius,height,color,sides=8)=>{
     const y0=cy,y1=cy+height
