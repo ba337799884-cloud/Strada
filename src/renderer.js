@@ -614,27 +614,40 @@ export class Renderer {
   }
   draw(s,time,orbit,still=false){
     this.r.info.reset()
+    const mapMode=!!(s.mapMode&&s.mode==='drive')
+    this.setWorldMode(mapMode)
     const d=s.d
-    this.stream(d)
-    this.barriers.apply(s.rails,this.chunks,this.index)
+    if(!mapMode){
+      this.stream(d)
+      this.barriers.apply(s.rails,this.chunks,this.index)
+    }
     this.rig.update(d,time)
-    this.u.timedRun.value=Number(!!(s.racing||s.competing))
-    this.forte.update(d,time)
-    this.cascade.update(d,this.nature.density)
-    this.observatory.update(d,time)
-    this.timing.update(s)
-    this.porto.update(d,time)
-    this.wings.update(d,time)
-    this.villages.update(d)
-    this.funivia.update(d,time)
-    this.stella.update(d,time)
+    if(mapMode)this.u.under.value=0
+    this.u.timedRun.value=Number(!mapMode&&!!(s.racing||s.competing))
+    if(!mapMode){
+      this.forte.update(d,time)
+      this.cascade.update(d,this.nature.density)
+      this.observatory.update(d,time)
+      this.timing.update(s)
+      this.porto.update(d,time)
+      this.wings.update(d,time)
+      this.villages.update(d)
+      this.funivia.update(d,time)
+      this.stella.update(d,time)
+    }
     const shutter=this.motion&&!still&&!orbit
     this.updateCar(s,shutter)
     this.cockpit.depthEnabled=this.cabinDepth!==false&&this.adaptive&&!still&&!orbit
     this.positionCamera(s,orbit)
     this.lens.set(this.camera,this.car,orbit,this.cockpit)
-    this.updateTraffic(s,orbit,shutter)
-    this.rival.update(s,orbit,this.look.rear)
+    if(mapMode){
+      this.worldMap.update(d,s.l,this.car.position,time)
+      // Drop any streamed road traffic left over from the previous mode.
+      this.updateTraffic(s,orbit,shutter)
+    }else{
+      this.updateTraffic(s,orbit,shutter)
+      this.rival.update(s,orbit,this.look.rear)
+    }
     this.precipitation.update(s,this.camera,this.mainTarget.height)
     this.leaves.update(s,this.camera.position)
     this.trails.update(s,this.car,this.trafficPool)
@@ -643,54 +656,66 @@ export class Renderer {
     collectLamps(this.u.lampOutput.value,this.car,this.localCars,this.reflector)
     this.scene.updateMatrixWorld()
     const around=!!orbit||this.look.enabled||this.incident
-    this.crinale.update(d,this.view,around)
-    this.bridges.update(d,this.view,around)
-    this.tunnels.update(d,this.view,around)
-    this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera,s.openWorld?s.l:0,s.openWorld?s.yaw:0)
-    this.soil.update(this.landscape,d,s.openWorld?s.l:0)
-    this.ivy.update(this.nature,d,around)
-    this.sprigs.update(this.nature,around,this.force)
-    this.understory.update(this.nature,around,this.force,this.camera)
-    this.riva.update(this.nature,around,this.force,this.camera)
+    if(!mapMode){
+      this.crinale.update(d,this.view,around)
+      this.bridges.update(d,this.view,around)
+      this.tunnels.update(d,this.view,around)
+      this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
+      this.soil.update(this.landscape,d)
+      this.ivy.update(this.nature,around,this.force)
+      this.sprigs.update(this.nature,around,this.force)
+      this.understory.update(this.nature,around,this.force,this.camera)
+      this.riva.update(this.nature,around,this.force,this.camera)
+    }
     const request=this.sunCache.begin(d,this.lightMark,this.scale,this.u.clock.value,this.force,still||!!orbit)
     this.sunCache.advance(this.u,d,this.u.clock.value,!!request)
     if(request)this.shadow(request)
-    this.basin.update(this.r,this.camera,this.force||this.prevView!==this.camIndex,!!orbit,this.view)
-    // Puddles keep their world-space projection between refreshes.
-    // Always refresh on cuts and every time the viewpoint changes abruptly.
+    if(!mapMode)this.basin.update(this.r,this.camera,this.force||this.prevView!==this.camIndex,!!orbit,this.view)
     const reframe=this.force||this.prevView!==this.camIndex||!!orbit!==this.hadOrbit||
       this.look.cut||this.incident!==this.wasIncident||this.camIndex>=2&&this.look.enabled!==this.wasLooking
     const skip=this.scale<.932&&!reframe&&!orbit&&time>0
     const moving=this.adaptive&&skip&&this.scale<.842&&this.interleave!==false
-    const schedule=reflectionSchedule(this.frame,skip,moving,!!request,
-      Math.abs(this.mirrorMark-d),Math.abs(s.yaw-this.mirrorYaw),Math.abs(this.probeMark-d),
-      this.frame-this.roadFrame,this.frame-this.paintFrame)
-    if(this.force||schedule&2){
-      this.reflections(d)
-      this.paintFrame=this.frame
-    }
-    if(reframe||(schedule&1)&&this.u.damp.value>.001){
-      this.roadFrame=this.frame
-      this.mirror(d)
-      this.mirrorMark=d
-      this.mirrorYaw=s.yaw
+    if(mapMode){
+      const lateralShift=Math.abs((this.mapProbeL??Infinity)-s.l)
+      if(this.force||Math.abs(this.probeMark-d)>10||lateralShift>12||reframe){
+        this.worldMap.setPass(2)
+        this.cubeCam.position.copy(this.car.position)
+        this.cubeCam.position.y+=1.55
+        this.cubeCam.update(this.r,this.scene)
+        this.worldMap.setPass(0)
+        this.probeMark=d
+        this.mapProbeL=s.l
+      }
+    }else{
+      const schedule=reflectionSchedule(this.frame,skip,moving,!!request,
+        Math.abs(this.mirrorMark-d),Math.abs(s.yaw-this.mirrorYaw),Math.abs(this.probeMark-d),
+        this.frame-this.roadFrame,this.frame-this.paintFrame)
+      if(this.force||schedule&2){
+        this.reflections(d)
+        this.paintFrame=this.frame
+      }
+      if(reframe||(schedule&1)&&this.u.damp.value>.001){
+        this.roadFrame=this.frame
+        this.mirror(d)
+        this.mirrorMark=d
+        this.mirrorYaw=s.yaw
+      }
     }
     this.hadOrbit=!!orbit
     this.wasLooking=this.look.enabled
     this.wasIncident=this.incident
     if(this.cockpit.root.visible){
-      this.visible(d,165,102)
-      this.nature.selectPass(1)
+      if(!mapMode)this.visible(d,165,102)
+      if(!mapMode)this.nature.selectPass(1)
       this.cockpit.reflect(this.r,this.scene,s,this.car,reframe)
-      // Auto's zero is a request for the adaptive atlas, not unlit trim.
       const sunWidth=this.view.shadow||this.shadowTex?.width||0
       this.cockpit.sunMap.update(this.r,moving?Math.min(2048,sunWidth):sunWidth,!!orbit,reframe,moving)
     }
-    this.nature.selectPass(0)
+    if(!mapMode)this.nature.selectPass(0)
     this.optics.expose(this.camera,this.car,time,reframe,still||!!orbit||time===0,this.motion,0,this.lens)
     this.prevView=this.camIndex
     this.force=false
-    this.visible(d,around?this.view.back:74,this.view.ahead)
+    if(!mapMode)this.visible(d,around?this.view.back:74,this.view.ahead)
     this.r.setRenderTarget(this.mainTarget)
     const restore=beginCoachView(this.car,this.camera,!around&&this.camIndex<2&&!still,this.crashes.player)
     const cover=this.car.cover
@@ -699,15 +724,14 @@ export class Renderer {
       cover.visible=!!(this.bodyDepth!==false&&restore)
     }
     const combined=this.mergeStrips!==false&&this.adaptive&&!around&&!still
-    if(combined)this.bands.begin(this.camera)
+    if(combined&&!mapMode)this.bands.begin(this.camera)
     try{
       this.r.render(this.scene,this.camera)
     }finally{
-      if(combined)this.bands.end()
+      if(combined&&!mapMode)this.bands.end()
       restore?.()
       if(cover)cover.visible=false
     }
     this.optics.finish(this.r)
     this.frame++
-  }
-}
+  }}
