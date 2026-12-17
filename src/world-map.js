@@ -86,6 +86,7 @@ function terrainMaterial(u){
     }`
   const fragment=common+/*glsl*/`
     uniform sampler2D schist,slate,groves;
+    uniform float damp;
     varying vec3 P,N;
     void main(){
       vec3 n=safeNorm(N);
@@ -438,10 +439,9 @@ function cityCollisionBoxes(){
       if(rand()<.16)continue
       const w=34+rand()*29,depth=35+rand()*31
       rand() // height
-      rand() // the first facade tint
+      rand() // facade tint
       const centerD=d+(rand()-.5)*54,centerL=l+(rand()-.5)*54
       const angle=Math.floor(rand()*4)*Math.PI/2
-      rand() // facade tint
       add(centerD,centerL,w,depth,angle)
     }
   }
