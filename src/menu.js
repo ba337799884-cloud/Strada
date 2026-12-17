@@ -194,7 +194,7 @@ export class Menu {
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
         (s.racing?'':row('race','Road race','chequers'))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
-        (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+(event||s.pair?'':row('mapMode',p.mapMode?'Vesper Bay · City':'Strada · Mountain route','pin'))+row('route','Route map','pin')+challenge+times+
+        (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+(s.mapMode?'':bookmark)+(event||s.pair?'':row('mapMode',p.mapMode?'Vesper Bay · City':'Strada · Mountain route','pin'))+(s.mapMode?'':row('route','Route map','pin'))+challenge+(s.mapMode?'':times)+
         row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
