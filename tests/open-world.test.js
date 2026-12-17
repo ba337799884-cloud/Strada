@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Drive} from '../src/drive.js'
+import {Drive,FREE_DRIVE_START} from '../src/drive.js'
 import {roadWidth,barrierContact} from '../src/contact.js'
-import {groundPoint,terrainHeight} from '../src/route.js'
+import {groundPoint,terrainHeight,LENGTH} from '../src/route.js'
 
 function atBarrier(openWorld,mode='drive'){
   const s=new Drive()
@@ -33,6 +33,23 @@ test('Time trials keep the original barrier contact rules even if the preference
   const s=atBarrier(true,'trial')
   barrierContact(s)
   assert.ok(s.contact)
+})
+
+test('Free drive starts in San Luca on the original route and continues past the road finish',()=>{
+  const s=new Drive()
+  s.openWorld=true
+  s.trafficEnabled=false
+  s.reset(FREE_DRIVE_START.d,'drive')
+  assert.equal(s.mapMode,undefined)
+  assert.equal(s.openWorld,true)
+  assert.equal(s.d,FREE_DRIVE_START.d)
+  assert.equal(s.l,FREE_DRIVE_START.l)
+  s.l=24
+  for(let i=0;i<240;i++)s.tick({throttle:1})
+  assert.ok(s.d>FREE_DRIVE_START.d)
+  assert.ok(s.d<LENGTH)
+  assert.equal(s.finished,false)
+  assert.ok(Number.isFinite(terrainHeight(s.d,s.l)))
 })
 
 test('Off-road terrain samples remain finite across the expanded inland landscape',()=>{
