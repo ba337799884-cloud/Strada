@@ -407,6 +407,7 @@ export class Menu {
     if(name==='openWorld'){
       if(event||s.pair)return
       p.openWorld=!p.openWorld
+      if(p.openWorld&&s.autopilot)s.toggleCruise()
       app.applyPrefs()
       app.hud.toast(p.openWorld?'Open world enabled':'Road-only driving enabled',2.1)
       this.build()
