@@ -1,7 +1,7 @@
 import {lineup} from './motor.js'
 import {resetRide,sampleRide} from './ride.js'
 import {stepAero,stepBrakes} from './thermals.js'
-import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH,PAVE,terrainHeight} from './route.js'
+import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH,PAVE,terrainHeight,worldFrame,FREE_WORLD_LIMIT} from './route.js'
 
 const {abs,atan,atan2,cos,exp,max,min,sign,sin,sqrt,tanh}=Math
 export const damp=(a,b,g,t)=>mix(a,b,1-exp(-g*t))
@@ -180,14 +180,16 @@ export function stepChassis(s,input,dt){
   s.brake=damp(s.brake,stop,26,dt)
   s.angle=damp(s.angle,turn,auto?19:turn===0?13.4:turn*s.angle<0?11.2:7.8,dt)
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
-  const frameL=clamp(s.l,-32,32)
-  const slope=offroad?(terrainHeight(s.d+1,s.l)-terrainHeight(s.d-1,s.l))*.5:grade(s.d)
-  const incline=offroad?(terrainHeight(s.d,s.l+1)-terrainHeight(s.d,s.l-1))*.5:bank(s.d)-.00234*s.l
+  const map=freeDrive?worldFrame(s.d,s.l):null
+  const frameL=freeDrive?s.l:clamp(s.l,-32,32)
+  const slope=offroad?(terrainHeight(s.d+1,s.l)-terrainHeight(s.d-1,s.l))*.5/(map?.scale||1):grade(s.d)
+  const incline=offroad?(terrainHeight(s.d,s.l+1)-terrainHeight(s.d,s.l-1))*.5/(map?.lateralScale||1):bank(s.d)-.00234*s.l
   const k=curve(s.d)
-  const rRoad=heading(s.d)
+  const rRoad=map?.heading??heading(s.d)
+  const steeringLock=cfg.lock*(freeDrive?1.12:1)
   const cy=cos(s.yaw),sy=sin(s.yaw)
   const pitchGrade=offroad?
-    (terrainHeight(s.d+2,s.l)-2*terrainHeight(s.d,s.l)+terrainHeight(s.d-2,s.l))*.25:
+    (terrainHeight(s.d+2,s.l)-2*terrainHeight(s.d,s.l)+terrainHeight(s.d-2,s.l))*.25/(map.scale*map.scale):
     (grade(s.d+2)-grade(s.d-2))*.25
   const vertical=clamp(1+speed*speed*pitchGrade/GRAVITY,.69,1.251)
   s.normalG=damp(s.normalG,vertical,8,dt)
@@ -213,7 +215,7 @@ export function stepChassis(s,input,dt){
   const beta=atan2(v,max(2.4,speed))
   const course=s.yaw+dir*beta
   const reverse=dir<0
-  const inputMax=min(speed*.887*cfg.lock/cfg.wb,grip*(pilot?1.06:1.2)/max(3,speed))
+  const inputMax=min(speed*.887*steeringLock/cfg.wb,grip*(pilot?1.06:1.2)/max(3,speed))
   const preview=curve(s.d+u*(auto ? .138:.103))
   // Timed sectors deliberately leave most of each turn to the driver.
   const feed=freeDrive||offroad?0:auto?1:s.racing?(tour ? .281:.143):(tour ? .889:.436)
@@ -228,14 +230,12 @@ export function stepChassis(s,input,dt){
   const kinematic=atan(cfg.wb*target/max(.61,speed))*dir
   const slipComp=target*speed*.00176*dir
   const rateComp=clamp((target-r)*.098*dir,-.104,.104)
-  const manual=s.angle*cfg.lock
+  const manual=s.angle*steeringLock
   const desired=mix(kinematic+slipComp+rateComp,manual,low)
-  // The driver can oppose a damaged rack. A fresh tie-rod strike reaches
-  // the wheels even when the wreck has no steering input.
-  s.steerDemand=clamp((s.wrecked?0:desired)+ride.rack,-cfg.lock,cfg.lock)
-  // A slower free-drive rack gives the tyres and the visible cockpit wheel a
-  // progressive response. Race steering keeps its original, quicker rate.
-  s.steer=damp(s.steer,s.steerDemand,freeDrive?13.2:19.5,dt)
+  // Free roam gets a little more steering lock and a quicker rack response.
+  // The timed road and race steering retain their original calibration.
+  s.steerDemand=clamp((s.wrecked?0:desired)+ride.rack,-steeringLock,steeringLock)
+  s.steer=damp(s.steer,s.steerDemand,freeDrive?18.5:19.5,dt)
   const sd=sin(s.steer),cd=cos(s.steer)
   const fwdFront=u*cd+(v+a*r)*sd
   const frontSlip=atan2(u*sd-(v+a*r)*cd,max(5.5,abs(fwdFront)))
@@ -301,7 +301,7 @@ export function stepChassis(s,input,dt){
   if(u>=0&&s.gear>0&&nextU<0||u<=0&&s.gear<0&&nextU>0)nextU=0
   if(speed<.137&&gas<.01&&s.reverseHold<=.39)nextU=0
   if((s.hand>.73||hand>.78)&&speed<.31)nextU=0
-  if(s.wrecked&&speed<.171||s.d===0&&nextU<0)nextU=0
+  if(s.wrecked&&speed<.171||!freeDrive&&s.d===0&&nextU<0)nextU=0
   if(speed<7){
     const slowR=nextU*Math.tan(s.steer)/cfg.wb
     // At low road speed the tyres follow the rack only once lateral
@@ -321,12 +321,25 @@ export function stepChassis(s,input,dt){
   s.rot=nextR
   const forward=s.vel*c-s.sideVel*sn,right=s.vel*sn+s.sideVel*c
   s.lat=forward*sy+right*cy
-  const progress=(forward*cy-right*sy)/(1-frameL*k)
-  s.d=clamp(s.d+progress*dt,0,LENGTH)
-  if(s.openWorld&&s.mode==='drive')s.l=clamp(s.l+s.lat*dt,-31,455)
-  else s.l+=s.lat*dt
-  if(s.d===0&&s.vel<0)s.vel=0
-  s.yaw+=.5*(r+s.rot)*dt-(heading(s.d)-rRoad)
+  let nextHeading
+  if(freeDrive){
+    // Convert ground velocity through the actual terrain basis. This stays
+    // stable on distant hills and when reversing direction away from the road.
+    const vx=forward*map.tangentX+right*map.normalX
+    const vz=forward*map.tangentZ+right*map.normalZ
+    const dRate=(vx*map.plz-map.plx*vz)/map.det
+    const lRate=(map.pdx*vz-vx*map.pdz)/map.det
+    s.d=clamp(s.d+dRate*dt,-FREE_WORLD_LIMIT.distance,LENGTH+FREE_WORLD_LIMIT.distance)
+    s.l=clamp(s.l+lRate*dt,-FREE_WORLD_LIMIT.lateral,FREE_WORLD_LIMIT.lateral)
+    nextHeading=worldFrame(s.d,s.l).heading
+  }else{
+    const progress=(forward*cy-right*sy)/(1-frameL*k)
+    s.d=clamp(s.d+progress*dt,0,LENGTH)
+    s.l+=s.lat*dt
+    nextHeading=heading(s.d)
+  }
+  if(!freeDrive&&s.d===0&&s.vel<0)s.vel=0
+  s.yaw+=.5*(r+s.rot)*dt-(nextHeading-rRoad)
   // Net acceleration loads the suspension. A parked car stays level.
   s.ax=damp(s.ax,clamp((forward-u)/dt,-17,13),13,dt)
   s.ay=damp(s.ay,clamp((right-v)/dt,-23,23),11,dt)
