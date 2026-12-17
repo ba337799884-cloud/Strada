@@ -21,7 +21,7 @@ import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
 
 const params=new URLSearchParams(location.search)
-const staging=params.get('test')==='1'
+const staging=params.get('test')==='1'||globalThis.__STRADA_TEST_MODE__===true
 const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey='strada-passo-sera-1'
