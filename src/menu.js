@@ -194,7 +194,7 @@ export class Menu {
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
         (s.racing?'':row('race','Road race','chequers'))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
-        (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+(s.mapMode?'':bookmark)+(event||s.pair?'':row('mapMode',p.mapMode?'Vesper Bay · City':'Strada · Mountain route','pin'))+(s.mapMode?'':row('route','Route map','pin'))+challenge+(s.mapMode?'':times)+
+        (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+(bookmark)+(event||s.pair?'':row('route','Route map','pin'))+challenge+times+
         row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
@@ -404,17 +404,6 @@ export class Menu {
     }
     if(name==='lobby'&&(event||s.pair||!app.duo.online))return
     if(s.pair&&['set-traffic','set-sky','set-weather','set-cinematic','set-rival','garage','route','race','trial','restart','restartNow'].includes(name))return
-    if(name==='mapMode'){
-      if(event||s.pair)return
-      p.mapMode=!p.mapMode
-      s.mapMode=p.mapMode
-      s.openWorld=false
-      s.autopilot=false
-      app.restart(0,'drive')
-      app.hud.toast(p.mapMode?'Entering Vesper Bay':'Returning to Passo Sera',2.1)
-      app.audio.cue('tap')
-      return
-    }
     if(name==='select'){
       if(this.items[this.index])this.act(this.items[this.index].dataset.action,step)
       return
@@ -484,7 +473,7 @@ export class Menu {
     if(s.competing&&['trial','endTrial','endTrialNow'].includes(name))return
     if(!s.competing&&['endRace','endRaceNow','standings'].includes(name))return
     if(name==='raceNow'){app.restart(0,'race');return}
-    if(name==='endRaceNow'){app.restart(p.mapMode?0:s.d,'drive');return}
+    if(name==='endRaceNow'){app.restart(s.d,'drive');return}
     if(name.startsWith('car-')){
       const id=Number(name.slice(4))
       this.busy=true
@@ -523,7 +512,7 @@ export class Menu {
     }
     if(name==='trialNow'){app.restart(0,'trial');return}
     if(name==='freeNow'){app.restart(0,'drive');return}
-    if(name==='endTrialNow'){app.restart(p.mapMode?0:s.d,'drive');s.valid=false;s.penalty=0;return}
+    if(name==='endTrialNow'){app.restart(s.d,'drive');s.valid=false;s.penalty=0;return}
     if(name==='restartNow'){app.restart();return}
     if(name==='bookmarkNow'){
       const d=app.journey.option(s)
