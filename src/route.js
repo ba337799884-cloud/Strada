@@ -122,19 +122,16 @@ export function direction(d,target=new Vector3()){
   const a=heading(d)
   return target.set(Math.sin(a),grade(d),-Math.cos(a)).normalize()
 }
-// Free roam keeps the surveyed highway in its original place, then gradually
-// straightens the cross-country coordinate frame beyond the roadside. This
-// prevents distant parallel terrain from folding through tight road bends.
+// Keep the original surveyed cross-section exactly: after 32 m the
+// hillside continues along the world X axis, matching the authored terrain
+// triangles and every landmark clearance. The wider cuts make that same
+// continuous surface explorable rather than changing the road's local frame.
 export const FREE_WORLD_LIMIT=Object.freeze({distance:1400,lateral:1540})
 export function sidePoint(d,l,h=0,target=new Vector3()){
-  const a=heading(d)
-  const flatten=smooth(180,520,Math.abs(l))
-  const across=mix(a,heading(0),flatten)
-  return target.set(
-    get(X,d)+l*Math.cos(across),
-    get(Y,d)+h+clamp(l,-32,32)*bank(d)*(1-flatten),
-    get(Z,d)+l*Math.sin(across)
-  )
+  const limited=clamp(l,-32,32)
+  roadPoint(d,limited,h,target)
+  target.x+=l-limited
+  return target
 }
 
 // Differential frame of the free-roam terrain. The two basis vectors map
