@@ -419,3 +419,55 @@ kbd{font:450 1em/1 Bahnschrift,"Segoe UI",sans-serif;display:inline-flex;align-i
  .garage .dataRows span{font-size:11px;letter-spacing:.04em}
  :is(.garage,.workshop) .row{min-height:clamp(38px,5.25vh,56px)}
 }
+
+/* Full-island map opened with M. The overlay uses a fixed-size map survey so
+   the coastline and roads stay crisp without rebuilding the world geometry. */
+#hud.worldMapOpen> :not(.worldMapOverlay){opacity:0;pointer-events:none}
+#hud.worldMapOpen:before{display:none}
+.worldMapOverlay{
+ position:absolute;inset:0;z-index:40;display:block;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 44%,#10232ad9 0%,#071219f2 72%);
+ pointer-events:auto;color:#f3f5ed;text-shadow:0 1px 4px #0009;
+}
+.worldMapOverlay[hidden]{display:none!important}
+#worldMapCanvas{
+ position:absolute;inset:0;width:100%;height:100%;display:block;
+ object-fit:contain;box-sizing:border-box;padding:clamp(60px,8vh,112px) 3vw clamp(65px,9vh,120px);
+}
+.worldMapHeader{
+ position:absolute;top:0;left:0;right:0;z-index:2;
+ display:flex;align-items:center;justify-content:space-between;
+ padding:clamp(18px,3.5vh,42px) var(--edge);
+ background:linear-gradient(180deg,#071219e8,transparent);
+}
+.worldMapHeader>div{display:grid;gap:.35em}
+.worldMapHeader small{font-size:clamp(10px,.75vw,14px);letter-spacing:.19em;color:#d3ded9}
+.worldMapHeader strong{font-size:clamp(21px,2.2vw,36px);font-weight:350;letter-spacing:.12em}
+.worldMapClose{
+ display:flex;align-items:center;gap:.7em;padding:.62em .95em;
+ border:1px solid #dce6df53;background:#0b171dc9;border-radius:3px;
+ color:#fff;font-size:clamp(12px,.9vw,16px);letter-spacing:.1em;
+}
+.worldMapClose:hover,.worldMapClose:focus-visible{color:#ffd171;border-color:#ffd171;outline:none}
+.worldMapClose svg{width:1.1em;height:1.1em}
+.worldMapLegend{
+ position:absolute;left:var(--edge);right:var(--edge);bottom:0;z-index:2;
+ min-height:clamp(55px,8vh,88px);display:flex;align-items:center;gap:clamp(14px,2.4vw,40px);
+ padding:10px 0;background:linear-gradient(0deg,#071219ed,transparent);
+ font-size:clamp(10px,.8vw,14px);letter-spacing:.11em;color:#e6ece5;
+}
+.worldMapLegend span{display:inline-flex;align-items:center;gap:.55em;white-space:nowrap}
+.worldMapLegend i{display:inline-block;width:22px;height:3px;border-radius:4px}
+.legendPlayer{width:9px!important;height:9px!important;border-radius:50%!important;background:#ffcb65;box-shadow:0 0 0 2px #fff}
+.legendHighway{background:#f5d38c}
+.legendRoad{background:#d7d4bc}
+.worldMapHint{margin-left:auto;color:#c1cfca}
+.worldMapHint kbd{font-size:.9em;height:1.5em;background:#ffffff15}
+@media(max-width:680px){
+ .worldMapHeader{padding:16px 17px}
+ .worldMapLegend{left:16px;right:16px;flex-wrap:wrap;gap:8px 13px;padding:8px 0}
+ .worldMapHint{margin-left:0;width:100%}
+ #worldMapCanvas{padding:64px 0 112px}
+ .worldMapClose{padding:.55em}
+ .worldMapClose span{display:none}
+}
