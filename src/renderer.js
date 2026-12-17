@@ -621,7 +621,7 @@ export class Renderer {
       this.stream(d)
       this.barriers.apply(s.rails,this.chunks,this.index)
     }
-    this.rig.update(d,time)
+    this.rig.update(mapMode?0:d,time)
     if(mapMode){this.u.under.value=0;this.u.sight.value=4800}
     else this.u.sight.value=this.view.sight
     this.u.timedRun.value=Number(!mapMode&&!!(s.racing||s.competing))
