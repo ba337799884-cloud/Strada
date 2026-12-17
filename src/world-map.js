@@ -436,9 +436,11 @@ function cityCollisionBoxes(){
       if(rand()<.16)continue
       const w=34+rand()*29,depth=35+rand()*31
       rand() // height
+      rand() // the first facade tint
+      const centerD=d+(rand()-.5)*54,centerL=l+(rand()-.5)*54
       const angle=Math.floor(rand()*4)*Math.PI/2
       rand() // facade tint
-      add(d+(rand()-.5)*54,l+(rand()-.5)*54,w,depth,angle)
+      add(centerD,centerL,w,depth,angle)
     }
   }
   // Four skyline anchors.
@@ -462,6 +464,18 @@ const citySolids=cityCollisionBoxes()
 // repeated solver passes also separate it from close building corners.
 export function resolveCityCollision(s){
   if(!s?.mapMode||s.mode!=='drive')return false
+  const dockZone=s.d>8600&&s.d<9700&&s.l< -4100&&s.l> -5000
+  if(cityTerrainHeight(s.d,s.l)<-.65&&!dockZone){
+    const side=Math.sign(s.l)||1
+    let lo=0,hi=Math.abs(s.l)
+    for(let i=0;i<16;i++){
+      const mid=(lo+hi)*.5
+      if(cityTerrainHeight(s.d,side*mid)<-.65)hi=mid
+      else lo=mid
+    }
+    s.l=side*Math.max(0,lo-1.5)
+    s.sideVel=0
+  }
   const halfForward=2.45,halfSide=1.22
   const c=Math.abs(Math.cos(s.yaw||0)),r=Math.abs(Math.sin(s.yaw||0))
   const carHalfL=halfForward*r+halfSide*c
