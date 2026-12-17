@@ -53,7 +53,7 @@ import {loadStella} from './stella.js'
 import {loadFunivia} from './funivia.js'
 import {loadBridges} from './bridges.js'
 import {loadBasin} from './basin.js'
-import {CHUNK,roadPoint,groundPoint,terrainHeight,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
+import {CHUNK,roadPoint,groundPoint,terrainHeight,heading,curve,grade,bank,clamp,smooth,blend,forests,mix,worldFrame} from './route.js'
 
 const V=T.Vector3, M=T.Matrix4
 const defaultViews=[
@@ -352,12 +352,14 @@ export class Renderer {
   }
   updateCar(s,shutter=false){
     const {d,l,vel}=s
-    const a=heading(d)+(s.yaw||0)
-    const offroad=!!(s.openWorld&&s.mode==='drive'&&Math.abs(l)>5.25)
+    const freeDrive=!!(s.openWorld&&s.mode==='drive')
+    const frame=freeDrive?worldFrame(d,l):null
+    const a=(frame?.heading??heading(d))+(s.yaw||0)
+    const offroad=freeDrive&&Math.abs(l)>5.25
     if(offroad){
       this.car.position.copy(groundPoint(d,l,.009))
-      const slope=(terrainHeight(d+1,l)-terrainHeight(d-1,l))*.5
-      const incline=(terrainHeight(d,l+1)-terrainHeight(d,l-1))*.5
+      const slope=(terrainHeight(d+1,l)-terrainHeight(d-1,l))*.5/(frame?.scale||1)
+      const incline=(terrainHeight(d,l+1)-terrainHeight(d,l-1))*.5/(frame?.lateralScale||1)
       this.car.rotation.set(Math.atan(slope),-a,Math.atan(incline),'YXZ')
     }else{
       this.car.position.copy(roadPoint(d,l,-.00117*l*l+.009))
@@ -452,7 +454,9 @@ export class Renderer {
   }
   positionCamera(s,orbit){
     const {d,l,vel}=s
-    const offroad=!!(s.openWorld&&s.mode==='drive'&&Math.abs(l)>5.25)
+    const freeDrive=!!(s.openWorld&&s.mode==='drive')
+    const frame=freeDrive?worldFrame(d,l):null
+    const offroad=freeDrive&&Math.abs(l)>5.25
     const cam=this.camera,aspect=cam.aspect
     const v=defaultViews[this.camIndex]
     const glance=this.look.enabled&&!orbit
@@ -462,8 +466,8 @@ export class Renderer {
     const seated=orbit?.seat?orbit:null
     const driving=!!seated||this.camIndex===4&&!orbit&&!this.look.rear
     cam.near=driving?.077:.222
-    const g=offroad?(terrainHeight(d+1,l)-terrainHeight(d-1,l))*.5:grade(d)
-    const a=heading(d)
+    const g=offroad?(terrainHeight(d+1,l)-terrainHeight(d-1,l))*.5/(frame?.scale||1):grade(d)
+    const a=frame?.heading??heading(d)
     const speed=smooth(2,70,Math.abs(vel))
     const relAspect=clamp(1.57/aspect,1,2.4)
     if(cam.view?.enabled)cam.clearViewOffset()
@@ -483,7 +487,7 @@ export class Renderer {
       cam.position.z+=Math.cos(rot)*z
       cam.position.y+=y-g*z+(s.shake||0)
       cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6
-      const roll=offroad?(terrainHeight(d,l+1)-terrainHeight(d,l-1))*.5:bank(d)
+      const roll=offroad?(terrainHeight(d,l+1)-terrainHeight(d,l-1))*.5/(frame?.lateralScale||1):bank(d)
       cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+roll*.48,'YXZ')
     }
     cam.updateProjectionMatrix();cam.updateMatrixWorld()
