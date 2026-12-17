@@ -6,7 +6,7 @@ import {noise,clamp} from './route.js'
 
 export const CITY_WORLD=Object.freeze({
   minD:7200,maxD:16800,minL:-5200,maxL:5200,
-  startD:12000,startL:0,roadStep:320,halfWidth:4.25
+  startD:12160,startL:-520,roadStep:320,halfWidth:4.25
 })
 
 const {sin,cos,exp,PI}=Math
