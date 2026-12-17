@@ -472,6 +472,37 @@ function addPrimitives(builder){
   }
 }
 
+function makeDock(materials){
+  const b=new GeometryBuilder(true)
+  const decks=[13920,14470,15020]
+  for(const d of decks){
+    const y=-.82
+    const points=[worldPos(d,-4210,y),worldPos(d,-4920,y),worldPos(d+52,-4920,y),worldPos(d+52,-4210,y)]
+    b.quad(points,[[0,0],[710,0],[710,52],[0,52]],[0,1,0],[.39,.37,.32])
+  }
+  // Two container cranes, built as merged concrete and steel geometry.
+  const box=(l,y,d,w,h,len,tint)=>{
+    const x=l-w*.5,z=-d-len*.5
+    const p0=[x,y,z],p1=[x+w,y,z],p2=[x+w,y+h,z],p3=[x,y+h,z]
+    const q0=[x,y,z+len],q1=[x+w,y,z+len],q2=[x+w,y+h,z+len],q3=[x,y+h,z+len]
+    b.quad([p0,p1,p2,p3],[[0,0],[1,0],[1,1],[0,1]],[0,0,-1],tint)
+    b.quad([q1,q0,q3,q2],[[0,0],[1,0],[1,1],[0,1]],[0,0,1],tint)
+    b.quad([q0,p0,p3,q3],[[0,0],[1,0],[1,1],[0,1]],[-1,0,0],tint)
+    b.quad([p1,q1,q2,p2],[[0,0],[1,0],[1,1],[0,1]],[1,0,0],tint)
+  }
+  for(const d of [14010,14710]){
+    const tint=[.31,.34,.35]
+    box(-4510,cityTerrainHeight(d,-4510),d,2.8,23,3.2,tint)
+    box(-4800,cityTerrainHeight(d,-4800),d,2.8,23,3.2,tint)
+    box(-4655,cityTerrainHeight(d,-4655)+22,d,300,2.4,2.6,[.43,.39,.31])
+    box(-4500,cityTerrainHeight(d,-4500)+4,d,1.8,18,2.3,[.36,.38,.39])
+  }
+  const mesh=new T.Mesh(b.geometry(),materials.hard)
+  mesh.name='Vesper Bay / container docks and cranes'
+  mesh.layers.set(0)
+  return mesh
+}
+
 function makeParkPaving(materials){
   const b=new GeometryBuilder(true)
   const parks=[
@@ -525,7 +556,7 @@ export class WorldMap{
     const [roads,sidewalks]=makeRoads(this.materials)
     const downtown=makeDowntown(u)
     const low=makeLowBuildings(u)
-    this.root.add(terrain,roads,sidewalks,downtown,low,makeParkPaving(this.materials),makeWater(u))
+    this.root.add(terrain,roads,sidewalks,downtown,low,makeParkPaving(this.materials),makeWater(u),makeDock(this.materials))
     for(const mesh of buildingBatch(this.villages,houseLots()))this.root.add(mesh)
     const props=new GeometryBuilder(true)
     addPrimitives(props)
@@ -542,6 +573,7 @@ export class WorldMap{
     this.treeMaterials=plantMaterials(this.u)
     const counts=[0,0,0,0,0]
     const entries=counts.map(()=>[])
+    const roads=cityRoadLayout()
     let seed=81173
     const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
     const groves=[
@@ -558,7 +590,7 @@ export class WorldMap{
     for(const grove of groves)for(let i=0;i<grove.n;i++){
       const d=grove.d+(rand()-.5)*grove.rd*2
       const l=grove.l+(rand()-.5)*grove.rl*2
-      const onRoad=cityRoadLayout().some(r=>r.axis==='D'?Math.abs(l-r.at)<14:Math.abs(d-r.at)<14)
+      const onRoad=roads.some(r=>r.axis==='D'?Math.abs(l-r.at)<14:Math.abs(d-r.at)<14)
       if(onRoad)continue
       const species=Math.floor(rand()*5)
       const scale=species===4?10+rand()*8:13+rand()*12
