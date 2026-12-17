@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Drive,FREE_DRIVE_START} from '../src/drive.js'
 import {roadWidth,barrierContact} from '../src/contact.js'
-import {groundPoint,terrainHeight,driveableHeight,LENGTH,worldFrame,FREE_WORLD_LIMIT} from '../src/route.js'
+import {groundPoint,sidePoint,terrainHeight,driveableHeight,LENGTH,worldFrame,FREE_WORLD_LIMIT} from '../src/route.js'
 
 function atBarrier(openWorld,mode='drive'){
   const s=new Drive()
@@ -86,6 +86,28 @@ test('Open-world terrain is continuous, wide and non-folding on both sides of th
   assert.equal(FREE_WORLD_LIMIT.distance,1400)
   assert.equal(FREE_WORLD_LIMIT.lateral,7000)
   assert.ok(terrainHeight(8217,-1200)>0,'the outer coastline should rise above the sea')
+})
+
+
+test('Free-roam steering uses the actual sideways direction of the rendered terrain',()=>{
+  for(const distance of [8217,12000,16800,22500]){
+    for(const lateral of [-5200,-1800,500,3200]){
+      const frame=worldFrame(distance,lateral)
+      const left=sidePoint(distance,lateral-.5)
+      const right=sidePoint(distance,lateral+.5)
+      const dx=right.x-left.x,dz=right.z-left.z
+      const length=Math.hypot(dx,dz)
+      assert.ok(length>1e-6)
+      assert.ok(Math.abs(frame.normalX-dx/length)<1e-6)
+      assert.ok(Math.abs(frame.normalZ-dz/length)<1e-6)
+      // Inverting one metre of sideways travel must not create forward motion.
+      const vx=frame.normalX, vz=frame.normalZ
+      const dRate=(vx*frame.plz-frame.plx*vz)/frame.det
+      const lRate=(frame.pdx*vz-vx*frame.pdz)/frame.det
+      assert.ok(Math.abs(dRate)<1e-6)
+      assert.ok(lRate>0)
+    }
+  }
 })
 
 test('Free-roam steering physically turns the car left and right',()=>{
