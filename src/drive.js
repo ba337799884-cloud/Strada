@@ -11,7 +11,7 @@ import {scoreRace} from './race.js'
 
 const {abs,ceil,cos,exp,max,min,sin}=Math
 export const TICK=1/120
-export const FREE_DRIVE_START=Object.freeze({d:8217,l:1.38})
+export const FREE_DRIVE_START=Object.freeze({d:8217,l:4200})
 const emptyInput={throttle:0,brake:0,turn:0,hand:0}
 
 // Reserve extra solver steps only when fast-moving hulls could touch.
