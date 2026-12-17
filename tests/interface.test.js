@@ -302,7 +302,8 @@ test('The timing board shows the correct sectors, keeps the old rival and restor
   await m.act('back')
   await m.act('freeNow')
   assert(!s.racing&&!m.page)
-  a.restart(16000,'trial')
+  a.restart(16000,'drive')
+  s.openWorld=false
   cross(4,193)
   a.action('pause')
   await m.act('splits')
