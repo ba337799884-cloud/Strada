@@ -78,7 +78,7 @@ export class Input {
     v.turn=v.throttle=v.brake=v.hand=v.look=v.back=0
     let keyTurn=0
     const apply=type=>{
-      else if(type==='lookLeft')v.look--
+      if(type==='lookLeft')v.look--
       else if(type==='lookRight')v.look++
       else if(type)v[type]=1
     }
