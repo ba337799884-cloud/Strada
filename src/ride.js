@@ -146,8 +146,8 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
       const extra=7*(1-clamp(2*load/nominal,.43,1.73))+4*(1-w.pressure)
       w.skim=smooth(.34,.96,w.film)*smooth(skimStart[s.carId],64,speed+extra)
     }else w.skim=0
-    w.grip=(offroad?.82:1)-.238*w.shoulder-.042*wet*w.paint-loss*w.film-.036*w.stud*wet-.202*w.skim
-    w.drag=filmDrag*w.film+.076*speed*w.shoulder+.176*w.skim+(offroad?.12*speed:0)
+    w.grip=(offroad?.96:1)-.238*w.shoulder-.042*wet*w.paint-loss*w.film-.036*w.stud*wet-.202*w.skim
+    w.drag=filmDrag*w.film+.076*speed*w.shoulder+.176*w.skim+(offroad?.07*speed:0)
 
     // A repeatable, spatial profile. Long settlement undulations are
     // shared by both tracks. Shorter roughness and gutter texture differ
