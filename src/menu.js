@@ -523,7 +523,7 @@ export class Menu {
     }
     if(name==='trialNow'){app.restart(0,'trial');return}
     if(name==='freeNow'){app.restart(0,'drive');return}
-    if(name==='endTrialNow'){s.mode='drive';app.trial.start(s);s.valid=false;s.penalty=0;app.applyPrefs();this.close();return}
+    if(name==='endTrialNow'){app.restart(s.mapMode?0:s.d,'drive');s.valid=false;s.penalty=0;return}
     if(name==='restartNow'){app.restart();return}
     if(name==='bookmarkNow'){
       const d=app.journey.option(s)
