@@ -299,6 +299,10 @@ function makeRoads(materials){
       appendSidewalk(sidewalk,'L',r.at,start,end,1)
     }
   }
+  // A wide runway and taxiway connect the industrial terminal to the main grid.
+  appendRoadStrip(road,'D',3850,8100,10500,26)
+  appendRoadStrip(road,'L',9200,3600,4470,12)
+  appendRoadStrip(road,'L',9000,3000,4350,18)
   const roadMesh=new T.Mesh(road.geometry(),materials.road)
   roadMesh.name='City asphalt / full street grid'
   roadMesh.frustumCulled=false;roadMesh.layers.set(0)
@@ -310,7 +314,7 @@ function makeRoads(materials){
 
 function makeTerrain(material){
   const {minD,maxD,minL,maxL}=CITY_WORLD
-  const nx=190,nz=190
+  const nx=360,nz=360
   const positions=[],uv=[],indices=[]
   for(let z=0;z<=nz;z++){
     const d=minD+(maxD-minD)*z/nz
@@ -491,13 +495,18 @@ function makeParkPaving(materials){
 }
 
 function makeWater(u){
-  const geometry=new T.PlaneGeometry(1900,8200,1,1)
-  geometry.rotateX(-Math.PI/2)
-  const mesh=new T.Mesh(geometry,waterMaterial(u))
-  mesh.position.set(-4750,-2.5,-12000)
-  mesh.name='Vesper Bay / coastal water'
-  mesh.layers.set(0)
-  return mesh
+  const root=new T.Group()
+  root.name='Vesper Bay / twin coastal bays'
+  const material=waterMaterial(u)
+  for(const x of [-4750,4750]){
+    const geometry=new T.PlaneGeometry(1900,8200,1,1)
+    geometry.rotateX(-Math.PI/2)
+    const mesh=new T.Mesh(geometry,material)
+    mesh.position.set(x,-2.5,-12000)
+    mesh.layers.set(0)
+    root.add(mesh)
+  }
+  return root
 }
 
 export class WorldMap{
@@ -540,11 +549,17 @@ export class WorldMap{
       {d:15120,l:1050,rd:280,rl:185,n:72},
       {d:10100,l:1750,rd:230,rl:150,n:46},
       {d:16000,l:2500,rd:440,rl:500,n:116},
-      {d:14850,l:-3400,rd:560,rl:260,n:82}
+      {d:14850,l:-3400,rd:560,rl:260,n:82},
+      {d:15500,l:-4050,rd:1050,rl:650,n:270},
+      {d:16400,l:650,rd:340,rl:2100,n:300},
+      {d:9100,l:2450,rd:780,rl:950,n:220},
+      {d:13600,l:4550,rd:820,rl:420,n:190}
     ]
     for(const grove of groves)for(let i=0;i<grove.n;i++){
       const d=grove.d+(rand()-.5)*grove.rd*2
       const l=grove.l+(rand()-.5)*grove.rl*2
+      const onRoad=cityRoadLayout().some(r=>r.axis==='D'?Math.abs(l-r.at)<14:Math.abs(d-r.at)<14)
+      if(onRoad)continue
       const species=Math.floor(rand()*5)
       const scale=species===4?10+rand()*8:13+rand()*12
       const position=V(l,cityTerrainHeight(d,l)-.08,-d)
@@ -580,8 +595,8 @@ export class WorldMap{
     for(const mat of [this.treeMaterials?.mat]){
       if(!mat)continue
       mat.uniforms.woodAnchor.value.set(carPosition.x,carPosition.z)
-      mat.uniforms.woodRange.value.set(85,180,320,1900)
-      mat.uniforms.woodRear.value=1200
+      mat.uniforms.woodRange.value.set(95,210,470,4700)
+      mat.uniforms.woodRear.value=3600
       mat.uniforms.woodScale.value=1
     }
   }
