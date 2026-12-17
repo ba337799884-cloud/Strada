@@ -151,12 +151,16 @@ export function worldFrame(d,l){
     plz=pdx/scale
     det=pdx*plz-plx*pdz
   }
+  const lateralScale=Math.hypot(plx,plz)
+  if(!(lateralScale>1e-6)||!Number.isFinite(lateralScale))throw new Error('Invalid free-roam lateral frame')
   return {
     heading:Math.atan2(pdx,-pdz),
     tangentX:pdx/scale,tangentZ:pdz/scale,
-    normalX:-pdz/scale,normalZ:pdx/scale,
-    pdx,pdz,plx,plz,det,scale,
-    lateralScale:Math.hypot(plx,plz)
+    // The surveyed terrain continues along world X after the original
+    // highway shoulder. Use its real lateral derivative, not a perpendicular
+    // invented from the road tangent, so physics and rendered ground agree.
+    normalX:plx/lateralScale,normalZ:plz/lateralScale,
+    pdx,pdz,plx,plz,det,scale,lateralScale
   }
 }
 export const creekExtent=d=>blend(d,creeks,31)
