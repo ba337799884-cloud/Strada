@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Drive,FREE_DRIVE_START} from '../src/drive.js'
 import {roadWidth,barrierContact} from '../src/contact.js'
-import {groundPoint,terrainHeight,LENGTH,worldFrame,FREE_WORLD_LIMIT} from '../src/route.js'
+import {groundPoint,terrainHeight,driveableHeight,LENGTH,worldFrame,FREE_WORLD_LIMIT} from '../src/route.js'
 
 function atBarrier(openWorld,mode='drive'){
   const s=new Drive()
@@ -118,10 +118,19 @@ test('Free-roam steering physically turns the car left and right',()=>{
 test('The free-drive island has continuous land and sea boundaries on both sides',()=>{
   for(const distance of [1000,8217,14000,23000]){
     assert.ok(terrainHeight(distance,2500)>0,'the east side should remain land')
-    assert.ok(terrainHeight(distance,-320)>0,'the western shoreline should become driveable shortly beyond the narrow inlet')
-    assert.ok(terrainHeight(distance,-520)>0,'the western near-coast terrain should stay above sea level')
     assert.ok(terrainHeight(distance,-2500)>0,'the western outer island should remain land')
     assert.ok(terrainHeight(distance,7000)<0,'the east coast should meet the sea')
     assert.ok(terrainHeight(distance,-7000)<0,'the west coast should meet the sea')
+  }
+})
+
+
+test('Secondary west-road crossings bridge the sea inlet with a driveable deck',()=>{
+  for(const distance of [850,8050,17050,23350]){
+    for(const lateral of [-650,-500,-300,-190]){
+      assert.ok(terrainHeight(distance,lateral)<-6.42,'the surveyed inlet remains sea below the bridge')
+      assert.ok(driveableHeight(distance,lateral)>-6.42,'the crossing deck stays above the water')
+    }
+    assert.ok(driveableHeight(distance+12,-500)<-6.42,'water remains outside the narrow crossing')
   }
 })
