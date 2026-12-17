@@ -329,6 +329,7 @@ export class Strada {
     if(name==='pilot'){
       if(s.competing)this.hud.toast('Cruise is off during races')
       else if(s.racing)this.hud.toast('Cruise is off during time trials')
+      else if(s.mapMode)this.hud.toast('Cruise control is unavailable in Vesper Bay')
       else s.toggleCruise()
     }
     if(name==='camera'){
