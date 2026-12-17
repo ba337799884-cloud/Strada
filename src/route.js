@@ -321,11 +321,10 @@ export function driveableHeight(d,l){
 
   // Cross-island roads share the same raised deck profile, including the
   // causeway over the west inlet. Water stays non-driveable beyond the deck.
-  let nearest=Infinity,station=0
-  for(const crossing of mapCrossings){
-    const delta=Math.abs(d-crossing)
-    if(delta<nearest){nearest=delta;station=crossing}
-  }
+  const first=mapCrossings[0],interval=mapCrossings[1]-first
+  const index=Math.round((d-first)/interval)
+  const station=index>=0&&index<mapCrossings.length?mapCrossings[index]:0
+  const nearest=station?Math.abs(d-station):Infinity
   if(nearest<=4.8){
     const road=islandRoadHeight(station,l)
     if(road> -6.27){
