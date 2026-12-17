@@ -312,7 +312,7 @@ export function driveableHeight(d,l){
 
   // The longitudinal island roads are real raised surfaces, not only
   // decorative asphalt. Keep the tyre contact height aligned with their mesh.
-  for(const road of mapRoadBands){
+  if(ground> -6.27)for(const road of mapRoadBands){
     const across=Math.abs(l-road.l)
     if(across>road.width+.25)continue
     const blend=1-smooth(road.width-.22,road.width+.25,across)
