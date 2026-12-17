@@ -6,12 +6,12 @@ import {noise,clamp} from './route.js'
 
 export const CITY_WORLD=Object.freeze({
   minD:7200,maxD:16800,minL:-5200,maxL:5200,
-  startD:12000,startL:0,
-  roadStep:320,halfWidth:4.25
+  startD:12000,startL:0,roadStep:320,halfWidth:4.25
 })
 
+const {sin,cos,exp,PI}=Math
+const worldPos=(d,l,y=0)=>[l,y,-d]
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
-const {sin,cos,abs,sqrt,exp,PI}=Math
 
 function gaussian(x,z,cx,cz,sx,sz,height){
   const a=(x-cx)/sx,b=(z-cz)/sz
@@ -25,15 +25,14 @@ export function cityTerrainHeight(d,l){
   const ridge=west+north+east+south
   const broad=noise(d*.0017,l*.0017)*5.1+noise(d*.0062,l*.0062)*1.4
   const detail=noise(d*.023,l*.023)*.48
-  const urban=1.-Math.max(
+  const urban=Math.max(
     Math.exp(-(((d-11950)/1650)**2+((l+180)/1850)**2)),
     Math.exp(-(((d-13300)/1050)**2+((l-2450)/1350)**2))*.88
   )
-  const relief=ridge*(.87+.13*urban)+broad+detail
+  const relief=ridge*(.87+.13*(1.-urban))+broad+detail
   const shore=clamp((Math.abs(l)-4050)/650,0,1)
   return Math.max(-3.2,4.8+relief*(1.-.68*shore)-shore*8.6)
 }
-
 export function cityRoadLayout(){
   const {minD,maxD,minL,maxL,roadStep}=CITY_WORLD
   const roads=[]
@@ -53,10 +52,8 @@ class GeometryBuilder{
   quad(points,uv,normal,tone=[.5,.5,.5],kind=0){
     const k=this.p.length/3
     for(let i=0;i<4;i++){
-      this.p.push(...points[i])
-      this.n.push(...normal)
-      this.uv.push(...uv[i])
-      this.tone.push(...tone)
+      this.p.push(...points[i]);this.n.push(...normal)
+      this.uv.push(...uv[i]);this.tone.push(...tone)
       if(this.extra){this.enamel.push(0,0,0,0);this.kind.push(kind)}
     }
     this.index.push(k,k+1,k+2,k,k+2,k+3)
@@ -77,22 +74,17 @@ class GeometryBuilder{
   }
 }
 
-function worldPos(d,l,y=0){return [l,y,-d]}
-function roadY(d,l){return cityTerrainHeight(d,l)+.085}
-
 function terrainMaterial(u){
   const vertex=/*glsl*/`
     varying vec3 P,N;
-    varying vec2 tex;
     void main(){
       vec4 w=modelMatrix*vec4(position,1.);
-      P=w.xyz;N=normalize(mat3(modelMatrix)*normal);tex=uv;
+      P=w.xyz;N=normalize(mat3(modelMatrix)*normal);
       gl_Position=projectionMatrix*viewMatrix*w;
     }`
   const fragment=common+/*glsl*/`
-    uniform sampler2D schist,slate,groves,bark;
+    uniform sampler2D schist,slate,groves;
     varying vec3 P,N;
-    varying vec2 tex;
     void main(){
       vec3 n=safeNorm(N);
       vec3 view=safeNorm(cameraPosition-P);
@@ -140,20 +132,20 @@ function towerMaterial(u){
     }`
   const fragment=common+/*glsl*/`
     uniform samplerCube probe;
-    uniform sampler2D schist,slate;
+    uniform sampler2D schist;
     varying vec3 P,N,tint;
     varying vec2 grid;
     varying float kind;
     void main(){
       vec3 n=safeNorm(N),v=safeNorm(cameraPosition-P);
+      if(dot(n,v)<0.)n=-n;
       vec4 grime=texture2D(fields,P.xz*.031+P.y*.007);
       vec4 metal=texture2D(schist,vec2(P.x*.024+P.z*.012,P.y*.018));
-      float cellX=fract(grid.x),cellY=fract(grid.y);
-      vec2 edge=min(vec2(cellX,1.-cellX),vec2(cellY,1.-cellY));
+      vec2 edge=min(vec2(fract(grid.x),fract(grid.y)),1.-fract(grid));
       float frame=1.-smoothstep(.055,.105,min(edge.x,edge.y));
       float glass=(1.-frame)*(1.-step(.5,kind));
       vec3 R=reflect(-v,n);
-      vec3 reflection=textureCube(probe,R).rgb;
+      vec3 reflection=passId>1.5?bounce:textureCube(probe,R).rgb;
       vec3 wall=tint*(.74+.28*grime.r+.12*metal.g);
       wall*=.91+.09*sin(P.y*1.9+grime.b*5.);
       vec3 pane=mix(vec3(.018,.041,.065),reflection,.62);
@@ -178,22 +170,20 @@ function towerMaterial(u){
 function waterMaterial(u){
   const vertex=/*glsl*/`
     varying vec3 P,N;
-    varying vec2 uv0;
     void main(){
       vec4 w=modelMatrix*vec4(position,1.);
-      P=w.xyz;N=normalize(mat3(modelMatrix)*normal);uv0=uv;
+      P=w.xyz;N=normalize(mat3(modelMatrix)*normal);
       gl_Position=projectionMatrix*viewMatrix*w;
     }`
   const fragment=common+/*glsl*/`
     uniform samplerCube probe;
     varying vec3 P,N;
-    varying vec2 uv0;
     void main(){
       vec3 v=safeNorm(cameraPosition-P);
       vec2 wave=texture2D(fields,P.xz*.006+clock*.001).rg-.5;
       vec3 n=safeNorm(N+vec3(wave.x*.13,0.,wave.y*.13));
       vec3 R=reflect(-v,n);
-      vec3 sky=textureCube(probe,R).rgb;
+      vec3 sky=passId>1.5?mist:textureCube(probe,R).rgb;
       float fres=.025+.975*pow(1.-sat(dot(n,v)),5.);
       float ripple=.5+.5*sin(P.x*.17+P.z*.13+clock*1.8);
       vec3 deep=mix(vec3(.012,.074,.101),vec3(.036,.148,.172),ripple*.42);
@@ -213,7 +203,7 @@ function buildingBatch(villages,lots){
     if(!model)continue
     let g=groups.get(lot.name)
     if(!g){g={p:[],n:[],uv:[],info:[],shade:[],index:[]};groups.set(lot.name,g)}
-    const offset=g.p.length/3,co=Math.cos(lot.angle),si=Math.sin(lot.angle)
+    const offset=g.p.length/3,co=cos(lot.angle),si=sin(lot.angle)
     for(let i=0;i<model.count;i++){
       const k=i*3,x=model.points[k]*lot.sx,z=model.points[k+1]*lot.sz,y=model.points[k+2]*lot.sy
       g.p.push(lot.x+co*x+si*z,lot.y+y,-lot.d+si*x-co*z)
@@ -230,7 +220,7 @@ function buildingBatch(villages,lots){
   for(const [name,g] of groups){
     const geometry=new T.BufferGeometry()
     geometry.setAttribute('position',new T.Float32BufferAttribute(g.p,3))
-    geometry.setAttribute('normal',new T.Int8BufferAttribute(g.n.map(x=>Math.round(clamp(x,-1,1)*127)),3,true))
+    geometry.setAttribute('normal',new T.Int8BufferAttribute(Int8Array.from(g.n.map(x=>Math.round(clamp(x,-1,1)*127))),3,true))
     geometry.setAttribute('uv',new T.Int16BufferAttribute(g.uv,2))
     geometry.setAttribute('info',new T.Uint8BufferAttribute(g.info,4))
     geometry.setAttribute('uvShelter',new T.Uint16BufferAttribute(g.shade,2))
@@ -251,21 +241,21 @@ function appendRoadStrip(b,axis,at,start,end,halfWidth,offset=0){
     const center=at+offset
     let points,uv
     if(axis==='D'){
-      const d0=t0,d1=t1,l=center
+      const l=center,d0=t0,d1=t1
       points=[
-        worldPos(d0,l-halfWidth,roadY(d0,l-halfWidth)),
-        worldPos(d0,l+halfWidth,roadY(d0,l+halfWidth)),
-        worldPos(d1,l+halfWidth,roadY(d1,l+halfWidth)),
-        worldPos(d1,l-halfWidth,roadY(d1,l-halfWidth))
+        worldPos(d0,l-halfWidth,cityTerrainHeight(d0,l-halfWidth)+.085),
+        worldPos(d0,l+halfWidth,cityTerrainHeight(d0,l+halfWidth)+.085),
+        worldPos(d1,l+halfWidth,cityTerrainHeight(d1,l+halfWidth)+.085),
+        worldPos(d1,l-halfWidth,cityTerrainHeight(d1,l-halfWidth)+.085)
       ]
       uv=[[-halfWidth,d0],[halfWidth,d0],[halfWidth,d1],[-halfWidth,d1]]
     }else{
       const l0=t0,l1=t1,d=center
       points=[
-        worldPos(d+halfWidth,l0,roadY(d+halfWidth,l0)),
-        worldPos(d-halfWidth,l0,roadY(d-halfWidth,l0)),
-        worldPos(d-halfWidth,l1,roadY(d-halfWidth,l1)),
-        worldPos(d+halfWidth,l1,roadY(d+halfWidth,l1))
+        worldPos(d+halfWidth,l0,cityTerrainHeight(d+halfWidth,l0)+.085),
+        worldPos(d-halfWidth,l0,cityTerrainHeight(d-halfWidth,l0)+.085),
+        worldPos(d-halfWidth,l1,cityTerrainHeight(d-halfWidth,l1)+.085),
+        worldPos(d+halfWidth,l1,cityTerrainHeight(d+halfWidth,l1)+.085)
       ]
       uv=[[halfWidth,l0],[-halfWidth,l0],[-halfWidth,l1],[halfWidth,l1]]
     }
@@ -273,20 +263,19 @@ function appendRoadStrip(b,axis,at,start,end,halfWidth,offset=0){
   }
 }
 
-function appendSidewalk(b,axis,at,start,end,offset,side){
+function appendSidewalk(b,axis,at,start,end,side){
   const w=2.25
-  const inner=offset+side*9.1,outer=offset+side*(9.1+w)
   const y=(d,l)=>cityTerrainHeight(d,l)+.16
   let points,uv
   if(axis==='D'){
-    const d0=start,d1=end
-    points=[worldPos(d0,inner,y(d0,inner)),worldPos(d0,outer,y(d0,outer)),
-      worldPos(d1,outer,y(d1,outer)),worldPos(d1,inner,y(d1,inner))]
+    const l0=at+side*9.1,l1=at+side*(9.1+w),d0=start,d1=end
+    points=[worldPos(d0,l0,y(d0,l0)),worldPos(d0,l1,y(d0,l1)),
+      worldPos(d1,l1,y(d1,l1)),worldPos(d1,l0,y(d1,l0))]
     uv=[[0,d0],[w,d0],[w,d1],[0,d1]]
   }else{
-    const l0=start,l1=end,d=at+side*9.1
-    points=[worldPos(d,l0,y(d,l0)),worldPos(d-side*w,l0,y(d-side*w,l0)),
-      worldPos(d-side*w,l1,y(d-side*w,l1)),worldPos(d,l1,y(d,l1))]
+    const d0=at+side*9.1,d1=at+side*(9.1+w),l0=start,l1=end
+    points=[worldPos(d0,l0,y(d0,l0)),worldPos(d1,l0,y(d1,l0)),
+      worldPos(d1,l1,y(d1,l1)),worldPos(d0,l1,y(d0,l1))]
     uv=[[0,l0],[w,l0],[w,l1],[0,l1]]
   }
   b.quad(points,uv,[0,1,0],[.52,.50,.46])
@@ -300,24 +289,22 @@ function makeRoads(materials){
       const start=minD-80,end=maxD+80,half=r.major?5.5:CITY_WORLD.halfWidth
       appendRoadStrip(road,'D',r.at,start,end,half,-half-.3)
       appendRoadStrip(road,'D',r.at,start,end,half,half+.3)
-      appendSidewalk(sidewalk,'D',r.at,start,end,0,-1)
-      appendSidewalk(sidewalk,'D',r.at,start,end,0,1)
+      appendSidewalk(sidewalk,'D',r.at,start,end,-1)
+      appendSidewalk(sidewalk,'D',r.at,start,end,1)
     }else{
       const start=minL-80,end=maxL+80,half=r.major?5.5:CITY_WORLD.halfWidth
       appendRoadStrip(road,'L',r.at,start,end,half,-half-.3)
       appendRoadStrip(road,'L',r.at,start,end,half,half+.3)
-      appendSidewalk(sidewalk,'L',r.at,start,end,0,-1)
-      appendSidewalk(sidewalk,'L',r.at,start,end,0,1)
+      appendSidewalk(sidewalk,'L',r.at,start,end,-1)
+      appendSidewalk(sidewalk,'L',r.at,start,end,1)
     }
   }
   const roadMesh=new T.Mesh(road.geometry(),materials.road)
   roadMesh.name='City asphalt / full street grid'
-  roadMesh.frustumCulled=false
-  roadMesh.layers.set(0)
+  roadMesh.frustumCulled=false;roadMesh.layers.set(0)
   const walkMesh=new T.Mesh(sidewalk.geometry(),materials.hard)
   walkMesh.name='City sidewalks and curbs'
-  walkMesh.frustumCulled=false
-  walkMesh.layers.set(0)
+  walkMesh.frustumCulled=false;walkMesh.layers.set(0)
   return [roadMesh,walkMesh]
 }
 
@@ -340,40 +327,32 @@ function makeTerrain(material){
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
+  geometry.setIndex(indices);geometry.computeVertexNormals()
   const mesh=new T.Mesh(geometry,material)
-  mesh.name='Vesper Bay / 10 km sculpted terrain'
-  mesh.frustumCulled=false
-  mesh.layers.set(0)
+  mesh.name='Vesper Bay / sculpted terrain'
+  mesh.frustumCulled=false;mesh.layers.set(0)
   return mesh
 }
 
 function addTower(b,{d,l,w,depth,height,angle=0,tint=[.42,.48,.53],floors=0}){
   const y0=cityTerrainHeight(d,l),floorsN=floors||Math.max(8,Math.round(height/4.15))
   const cx=l,cz=-d,co=cos(angle),si=sin(angle)
-  const corners=[
-    [-w/2,0,-depth/2],[w/2,0,-depth/2],[w/2,height,-depth/2],[-w/2,height,-depth/2],
-    [w/2,0,depth/2],[-w/2,0,depth/2],[-w/2,height,depth/2],[w/2,height,depth/2]
-  ]
+  const c=[[-w/2,0,-depth/2],[w/2,0,-depth/2],[w/2,height,-depth/2],[-w/2,height,-depth/2],
+    [w/2,0,depth/2],[-w/2,0,depth/2],[-w/2,height,depth/2],[w/2,height,depth/2]]
   const transform=([x,y,z])=>[cx+co*x+si*z,y0+y,cz+si*x-co*z]
   const face=(ids,normal,kind,cols,rows)=>{
-    const points=ids.map(i=>transform(corners[i]))
+    const points=ids.map(i=>transform(c[i]))
     const n=[co*normal[0]+si*normal[2],normal[1],si*normal[0]-co*normal[2]]
     b.quad(points,[[0,0],[cols,0],[cols,rows],[0,rows]],n,tint,kind)
   }
-  const colsX=Math.max(3,Math.round(w/5.2)),rows=floorsN
-  const colsZ=Math.max(3,Math.round(depth/5.2))
-  face([0,1,2,3],[0,0,-1],0,colsX,rows)
-  face([4,5,6,7],[0,0,1],0,colsX,rows)
-  face([5,0,3,6],[-1,0,0],0,colsZ,rows)
-  face([1,4,7,2],[1,0,0],0,colsZ,rows)
-  face([3,2,7,6],[0,1,0],1,colsX,colsZ)
+  face([0,1,2,3],[0,0,-1],0,Math.max(3,Math.round(w/5.2)),floorsN)
+  face([4,5,6,7],[0,0,1],0,Math.max(3,Math.round(w/5.2)),floorsN)
+  face([5,0,3,6],[-1,0,0],0,Math.max(3,Math.round(depth/5.2)),floorsN)
+  face([1,4,7,2],[1,0,0],0,Math.max(3,Math.round(depth/5.2)),floorsN)
+  face([3,2,7,6],[0,1,0],1,Math.max(3,Math.round(w/5.2)),Math.max(3,Math.round(depth/5.2)))
 }
-
-function makeDowntown(){
+function makeDowntown(u){
   const b=new GeometryBuilder(true)
-  const {minD,maxD,minL,maxL}=CITY_WORLD
   const styles=[[.36,.43,.5],[.26,.34,.43],[.49,.52,.54],[.34,.39,.43],[.53,.45,.35]]
   let seed=381
   const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
@@ -381,19 +360,231 @@ function makeDowntown(){
     for(let l=-1420;l<=1420;l+=390){
       if(rand()<.16)continue
       const w=34+rand()*29,depth=35+rand()*31,height=44+rand()*126
-      const tint=styles[Math.floor(rand()*styles.length)]
-      addTower(b,{d:d+(rand()-.5)*54,l:l+(rand()-.5)*54,w,depth,height,angle:(Math.floor(rand()*4))*Math.PI/2,tint})
+      addTower(b,{d:d+(rand()-.5)*54,l:l+(rand()-.5)*54,w,depth,height,
+        angle:Math.floor(rand()*4)*Math.PI/2,tint:styles[Math.floor(rand()*styles.length)]})
     }
   }
-  // Tall skyline anchors, visible from the ring road and the airport.
   for(const t of [
     {d:11760,l:-720,w:64,depth:67,height:204,tint:[.32,.40,.49]},
     {d:12120,l:460,w:72,depth:62,height:178,tint:[.45,.48,.51]},
     {d:11380,l:1040,w:54,depth:68,height:166,tint:[.29,.37,.46]},
     {d:12540,l:-1030,w:61,depth:59,height:148,tint:[.52,.47,.39]}
   ])addTower(b,t)
-  const mesh=new T.Mesh(b.geometry(),towerMaterial(CITY_UNIFORMS))
+  const mesh=new T.Mesh(b.geometry(),towerMaterial(u))
+  mesh.name='Downtown skyline / glass and concrete'
+  mesh.layers.set(0)
   return mesh
 }
 
-let CITY_UNIFORMS=null
+function makeLowBuildings(u){
+  const b=new GeometryBuilder(true)
+  const add=(d,l,w,depth,height,tint)=>{
+    addTower(b,{d,l,w,depth,height,floors:Math.max(2,Math.round(height/4.5)),tint})
+  }
+  // Warehouse blocks and the airport terminal use a simpler, wider massing.
+  for(let i=0;i<13;i++){
+    const d=8500+i*73,l=-3100+(i%3)*125
+    add(d,l,92,64,13+((i*7)%9),[.43,.43,.39])
+  }
+  for(let i=0;i<7;i++){
+    const d=8950+i*84,l=3100+(i%2)*115
+    add(d,l,88,54,12+((i*5)%7),[.49,.49,.45])
+  }
+  const mesh=new T.Mesh(b.geometry(),towerMaterial(u))
+  mesh.name='Industrial sheds and airport terminal'
+  mesh.layers.set(0)
+  return mesh
+}
+
+function houseLots(){
+  const lots=[]
+  const names=['Luna','Fiori','Albergo','Stella','Belvedere','Cicli','Sole','Gelato','Pane',
+    'Castello','Libri','Alba','Rosa','Pineta','SanLuca','Bottega','DuePini']
+  let seed=717
+  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+  const districts=[
+    {d:13400,l:-2350,rows:4,cols:5,stepD:88,stepL:75},
+    {d:13100,l:2450,rows:4,cols:5,stepD:88,stepL:78},
+    {d:15350,l:2500,rows:3,cols:4,stepD:92,stepL:82},
+    {d:14850,l:-2200,rows:3,cols:4,stepD:92,stepL:80}
+  ]
+  for(const district of districts){
+    for(let row=0;row<district.rows;row++)for(let col=0;col<district.cols;col++){
+      const d=district.d+(row-(district.rows-1)/2)*district.stepD+(rand()-.5)*14
+      const l=district.l+(col-(district.cols-1)/2)*district.stepL+(rand()-.5)*13
+      lots.push({name:names[Math.floor(rand()*names.length)],d,l,x:l,y:cityTerrainHeight(d,l),
+        angle:Math.floor(rand()*4)*Math.PI/2,sx:.87+rand()*.23,sy:.94+rand()*.14,sz:.87+rand()*.23})
+    }
+  }
+  return lots
+}
+
+function addPrimitives(builder){
+  const cylinder=(cx,cy,cz,radius,height,color,sides=8)=>{
+    const y0=cy,y1=cy+height
+    for(let i=0;i<sides;i++){
+      const a=i/sides*2*PI,b=(i+1)/sides*2*PI
+      const p0=[cx+cos(a)*radius,y0,cz+sin(a)*radius]
+      const p1=[cx+cos(b)*radius,y0,cz+sin(b)*radius]
+      const p2=[cx+cos(b)*radius,y1,cz+sin(b)*radius]
+      const p3=[cx+cos(a)*radius,y1,cz+sin(a)*radius]
+      const n=[cos((a+b)/2),0,sin((a+b)/2)]
+      builder.quad([p0,p1,p2,p3],[[0,0],[1,0],[1,1],[0,1]],n,color)
+    }
+  }
+  const box=(cx,cy,cz,w,h,d,color)=>{
+    const x=cx-w/2,y=cy,z=cz-d/2
+    const a=[x,y,z],b=[x+w,y,z],c=[x+w,y+h,z],e=[x,y+h,z]
+    const f=[x,y,z+d],g=[x+w,y,z+d],j=[x+w,y+h,z+d],k=[x,y+h,z+d]
+    builder.quad([a,b,c,e],[[0,0],[1,0],[1,1],[0,1]],[0,0,-1],color)
+    builder.quad([g,f,k,j],[[0,0],[1,0],[1,1],[0,1]],[0,0,1],color)
+    builder.quad([f,a,e,k],[[0,0],[1,0],[1,1],[0,1]],[-1,0,0],color)
+    builder.quad([b,g,j,c],[[0,0],[1,0],[1,1],[0,1]],[1,0,0],color)
+  }
+  // Repeated street furniture is merged into one mesh to keep draw calls low.
+  for(let d=7600;d<16600;d+=112)for(let l=-4300;l<=4300;l+=112){
+    const y=cityTerrainHeight(d,l)
+    cylinder(l,y,-d,.105,6.7,[.105,.116,.125],8)
+    box(l,y+6.42,-d,.68,.21,.68,[.18,.19,.18])
+  }
+  // Airport perimeter poles, dock bollards and low concrete barriers.
+  for(let i=0;i<24;i++){
+    const d=9200+i*26,l=3650
+    cylinder(l,cityTerrainHeight(d,l),-d,.18,1.2,[.31,.29,.25],8)
+  }
+  for(let i=0;i<32;i++){
+    const d=14400+i*17,l=-3950
+    box(l,cityTerrainHeight(d,l),-d,1.1,.82,1.1,[.31,.28,.23])
+  }
+}
+
+function makeParkPaving(materials){
+  const b=new GeometryBuilder(true)
+  const parks=[
+    {d:11680,l:-1850,w:540,h:730},
+    {d:15120,l:1050,w:620,h:460},
+    {d:10100,l:1750,w:480,h:330}
+  ]
+  for(const p of parks){
+    const corners=[
+      worldPos(p.d-p.h/2,p.l-p.w/2,cityTerrainHeight(p.d-p.h/2,p.l-p.w/2)+.08),
+      worldPos(p.d-p.h/2,p.l+p.w/2,cityTerrainHeight(p.d-p.h/2,p.l+p.w/2)+.08),
+      worldPos(p.d+p.h/2,p.l+p.w/2,cityTerrainHeight(p.d+p.h/2,p.l+p.w/2)+.08),
+      worldPos(p.d+p.h/2,p.l-p.w/2,cityTerrainHeight(p.d+p.h/2,p.l-p.w/2)+.08)
+    ]
+    b.quad(corners,[[0,0],[p.w,0],[p.w,p.h],[0,p.h]],[0,1,0],[.33,.39,.25])
+  }
+  const mesh=new T.Mesh(b.geometry(),materials.hard)
+  mesh.name='City parks / paving'
+  mesh.layers.set(0)
+  return mesh
+}
+
+function makeWater(u){
+  const geometry=new T.PlaneGeometry(1900,8200,1,1)
+  geometry.rotateX(-Math.PI/2)
+  const mesh=new T.Mesh(geometry,waterMaterial(u))
+  mesh.position.set(-4750,-2.5,-12000)
+  mesh.name='Vesper Bay / coastal water'
+  mesh.layers.set(0)
+  return mesh
+}
+
+export class WorldMap{
+  constructor(u,materials,villages){
+    this.u=u;this.materials=materials;this.villages=villages
+    this.root=new T.Group()
+    this.root.name='Vesper Bay / open-world city'
+    this.depthMaterial=new T.MeshDepthMaterial({side:T.DoubleSide})
+    this.treeMaterials=null
+    this.treeMeshes=[]
+    this.ready=false
+  }
+  async build(){
+    const u=this.u
+    const terrain=makeTerrain(terrainMaterial(u))
+    const [roads,sidewalks]=makeRoads(this.materials)
+    const downtown=makeDowntown(u)
+    const low=makeLowBuildings(u)
+    this.root.add(terrain,roads,sidewalks,downtown,low,makeParkPaving(this.materials),makeWater(u))
+    for(const mesh of buildingBatch(this.villages,houseLots()))this.root.add(mesh)
+    const props=new GeometryBuilder(true)
+    addPrimitives(props)
+    const propMesh=new T.Mesh(props.geometry(),this.materials.hard)
+    propMesh.name='Street furniture, lamps and dock fixtures'
+    propMesh.layers.set(0)
+    this.root.add(propMesh)
+    await this.buildTrees()
+    this.ready=true
+    return this
+  }
+  async buildTrees(){
+    const geometries=await habitatData()
+    this.treeMaterials=plantMaterials(this.u)
+    const counts=[0,0,0,0,0]
+    const entries=counts.map(()=>[])
+    let seed=81173
+    const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+    const groves=[
+      {d:11680,l:-1850,rd:300,rl:230,n:95},
+      {d:15120,l:1050,rd:280,rl:185,n:72},
+      {d:10100,l:1750,rd:230,rl:150,n:46},
+      {d:16000,l:2500,rd:440,rl:500,n:116},
+      {d:14850,l:-3400,rd:560,rl:260,n:82}
+    ]
+    for(const grove of groves)for(let i=0;i<grove.n;i++){
+      const d=grove.d+(rand()-.5)*grove.rd*2
+      const l=grove.l+(rand()-.5)*grove.rl*2
+      const species=Math.floor(rand()*5)
+      const scale=species===4?10+rand()*8:13+rand()*12
+      const position=V(l,cityTerrainHeight(d,l)-.08,-d)
+      const q=new T.Quaternion().setFromEuler(new T.Euler(0,rand()*2*PI,0,'YXZ'))
+      const m=new T.Matrix4().compose(position,q,V(scale*.052,scale/18,scale*.052))
+      // Strada's foliage shader stores fade phase/LOD flags in the unused
+      // fourth components of the instance-matrix columns.
+      m.elements[3]=rand()*7.4-3.7
+      m.elements[7]=0;m.elements[11]=0;m.elements[15]=d
+      entries[species].push(m)
+    }
+    for(let species=0;species<5;species++){
+      const list=entries[species]
+      if(!list.length)continue
+      const mesh=new T.InstancedMesh(geometries[species],this.treeMaterials.mat,list.length)
+      mesh.name='City vegetation / species '+species
+      mesh.layers.set(0);mesh.frustumCulled=false
+      mesh.instanceMatrix.setUsage(T.StaticDrawUsage)
+      for(let i=0;i<list.length;i++){
+        mesh.setMatrixAt(i,list[i])
+        const tint=new T.Color().setRGB(.79+rand()*.28,.82+rand()*.25,.68+rand()*.27)
+        mesh.setColorAt(i,tint)
+      }
+      mesh.instanceMatrix.needsUpdate=true
+      if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+      this.root.add(mesh);this.treeMeshes.push(mesh)
+    }
+  }
+  update(d,l,carPosition,time=0){
+    if(!this.ready)return
+    this.u.playerPos.value.copy(carPosition)
+    this.u.eyePos.value.copy(carPosition)
+    for(const mat of [this.treeMaterials?.mat]){
+      if(!mat)continue
+      mat.uniforms.woodAnchor.value.set(carPosition.x,carPosition.z)
+      mat.uniforms.woodRange.value.set(85,180,320,1900)
+      mat.uniforms.woodRear.value=1200
+      mat.uniforms.woodScale.value=1
+    }
+  }
+  setPass(pass){
+    this.u.passId.value=pass
+  }
+  dispose(){
+    this.depthMaterial.dispose()
+    this.root.traverse(o=>{
+      if(o.geometry)o.geometry.dispose()
+      if(Array.isArray(o.material))o.material.forEach(m=>m.dispose())
+      else if(o.material&&o.material!==this.villages?.material)o.material.dispose()
+    })
+    this.root.removeFromParent()
+  }
+}
