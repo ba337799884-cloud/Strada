@@ -55,7 +55,7 @@ export class HUD{
         <div class="quick">
           <button class="tapCamera" data-hold="back" aria-label="Hold for rear view">`+icon('rear',18)+`</button>
           <button class="tapCamera" data-do="camera" aria-label="Change camera">`+icon('view',18)+`</button>
-          <button data-do="sound" id="sound" aria-label="Toggle audio" title="Toggle audio · N"></button>
+          <button data-do="sound" id="sound" aria-label="Toggle audio" title="Toggle audio"></button>
           <button data-do="map" id="mapToggle" aria-label="Open world map" title="World map · M">`+icon('world',18)+`</button>
           <i></i>
           <button data-do="pause" aria-label="Pause" title="Pause · Escape">`+icon('pause',18)+`</button>
