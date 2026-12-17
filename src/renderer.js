@@ -187,7 +187,7 @@ export class Renderer {
     this.landscape.configure(this.view)
     this.riva=new Riva(habitat,this.u,coast)
     this.scene.add(this.riva.root,this.nature.root,ivy.root,sprigs.root,cascade.root,understory.root)
-    this.worldMap=new WorldMap(this.u,this.materials,this.villages)
+    this.worldMap=new WorldMap(this.u,this.materials,this.villages,habitat)
     await this.worldMap.build()
     this.scene.add(this.worldMap.root)
     this.worldMap.root.visible=false
@@ -226,7 +226,7 @@ export class Renderer {
     this.worldMap.root.visible=active
     for(const root of this.routeRoots)root.visible=!active
     if(active){
-      for(const [car] of this.trafficPool){car.removeFromParent()}
+      for(const [,car] of this.trafficPool){car.removeFromParent()}
       this.trafficPool.clear()
       this.localCars.length=0
       for(const light of this.u.cars.value)light.set(1e4,0,1e4,0)
