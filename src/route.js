@@ -177,15 +177,17 @@ export function drift(d,l){
 }
 function terrainHeightBase(d,l){
   if(l< -32){
-    // Keep a real sea channel beside the highway, then raise a second
-    // wooded coastline beyond it so the negative side is explorable too.
+    // Keep only a narrow coastal inlet beside the highway. The old 650 m
+    // water channel made free-roam drivers cross a long stretch of sea before
+    // reaching the western landmass. Raise the inland terrain soon after the
+    // surveyed shoreline while preserving a continuous coast transition.
     const x=-l-32
-    if(x>=650){
-      const inland=x-650
+    if(x>=140){
+      const inland=x-140
       const broad=noise(d*.0047,inland*.0034)
       const detail=noise(d*.019,inland*.024)
       const land=altitude(d)+9+Math.min(112,inland*.39)*(.68+.52*broad)+detail*5.4
-      return mix(-7,land,smooth(0,220,inland))
+      return mix(-7,land,smooth(0,120,inland))
     }
     const edge=terrainHeightBase(d,-32)
     if(edge<0)return -7
@@ -267,7 +269,7 @@ function terrainHeightBase(d,l){
     const far=altitude(d)+10+Math.min(126,l*.433)*(.68+.56*n)+noise(d*.019,l*.052)*6
     final=mix(final,far,smooth(25,84,l))
   }
-  if(l< -29)final-=(-(l+29)/54)*Math.max(0,final+5)*.81
+  if(l< -29)final-=Math.min(1,(-(l+29)/54))*Math.max(0,final+5)*.81
   return final
 }
 
