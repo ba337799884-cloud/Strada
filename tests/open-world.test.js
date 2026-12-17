@@ -52,6 +52,23 @@ test('Free drive starts in San Luca on the original route and continues past the
   assert.ok(Number.isFinite(terrainHeight(s.d,s.l)))
 })
 
+test('Free drive never uses Tour steering to pull the car back toward the route',()=>{
+  const s=new Drive()
+  s.openWorld=true
+  s.assist='tour'
+  s.reset(FREE_DRIVE_START.d,'drive')
+  s.assist='tour'
+  s.vel=24
+  s.yaw=.12
+  s.tick({throttle:0,turn:0})
+  assert.equal(s.steerDemand,0)
+  assert.equal(s.autopilot,false)
+  assert.equal(s.toggleCruise(),false)
+  assert.equal(s.autopilot,false)
+  s.tick({throttle:0,turn:.5})
+  assert.notEqual(s.steerDemand,0)
+})
+
 test('Off-road terrain samples remain finite across the expanded inland landscape',()=>{
   for(const lateral of [6,24,64,128,220,360,440]){
     const height=terrainHeight(8200,lateral)
