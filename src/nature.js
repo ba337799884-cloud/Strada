@@ -3,7 +3,7 @@ import {meadowGeometry,meadowMaterial} from './meadow.js'
 import {crownMesh,relaxSprays} from './nature-lod.js'
 import {binary} from './asset.js'
 import {profiles} from './fidelity.js'
-import {CHUNK,roadPoint,heading} from './route.js'
+import {CHUNK,roadPoint,groundPoint,heading} from './route.js'
 import {STRIDE} from './scatter.js'
 import {plantMaterials} from './vegetation.js'
 import {Landscape} from './landscape.js'
@@ -160,8 +160,9 @@ export class Nature {
     this.pietra?.populate(this,origin,this.fx,this.fz,this.aperture,orbit,cut)
     this.falesia?.populate(this,origin,this.fx,this.fz,this.aperture,orbit,cut)
   }
-  populate(d,force=false,orbit=false,driver=false,camera=null){
-    const rebuild=force||Math.abs(d-this.last)>=5.5||!!orbit!==this.orbit||
+  populate(d,force=false,orbit=false,driver=false,camera=null,lateral=0,yaw=0){
+    const rebuild=force||Math.abs(d-this.last)>=5.5||Math.abs(lateral-(this.lastLateral||0))>=5.5||
+      Math.abs(yaw-(this.lastYaw||0))>.12||!!orbit!==this.orbit||
       driver!==this.driver||this.lastDensity!==this.density||this.cachedView!==this.view
     const update=this.stoneView.begin(d,camera,orbit,rebuild)
     if(!rebuild){
@@ -176,13 +177,14 @@ export class Nature {
       this.groveView.update(camera,this.view,false,update&&!!this.falesia?.dirtyMask)
       return
     }
-    this.last=d;this.orbit=!!orbit;this.driver=driver;this.lastDensity=this.density
+    this.last=d;this.lastLateral=lateral;this.lastYaw=yaw
+    this.orbit=!!orbit;this.driver=driver;this.lastDensity=this.density
     const view=this.cachedView=this.view
     const c=Math.floor(d/CHUNK),begin=c-(orbit?view.rear:driver?3:2)
     const end=c+Math.ceil((view.forest+14)/CHUNK)
-    this.landscape.warm(c)
-    const eye=roadPoint(d)
-    const angle=heading(d),fx=Math.sin(angle),fz=-Math.cos(angle)
+    this.landscape.warm(c,lateral)
+    const eye=lateral?groundPoint(d,lateral):roadPoint(d)
+    const angle=heading(d)+yaw,fx=Math.sin(angle),fz=-Math.cos(angle)
     const density=this.density
     const aperture=camera?Math.max(.92,Math.tan(camera.fov*Math.PI/360)*camera.aspect+.193):2.73
     this.mat.uniforms.woodAnchor.value.set(eye.x,eye.z)
@@ -211,7 +213,7 @@ export class Nature {
         if(id>=24)continue
         const depth=dz*fz+dx*fx
         if(id===17){
-          const ahead=items[j+15]-d
+          const ahead=depth
           if(ahead< -rearTrees-8||ahead>view.forest+9)continue
         }else if(!orbit&&depth< -(driver&&id<=8?81:44))continue
         const range=Math.sqrt(dx*dx+dz*dz)
