@@ -148,6 +148,25 @@ test('The free-drive island has continuous land and sea boundaries on both sides
 
 
 
+
+test('Cars can steer across the surveyed off-road terrain without losing the ground frame',()=>{
+  for(const lateral of [80,600,1800,4200]){
+    const s=new Drive()
+    s.openWorld=true
+    s.trafficEnabled=false
+    s.reset(FREE_DRIVE_START.d,'drive')
+    s.l=lateral
+    s.vel=24
+    const before=groundPoint(s.d,s.l)
+    for(let i=0;i<180;i++)s.tick({throttle:0,turn:1})
+    const after=groundPoint(s.d,s.l)
+    const frame=worldFrame(s.d,s.l)
+    assert.ok(s.l>lateral+.1,`right steering should move across terrain from ${lateral}, got ${s.l}`)
+    assert.ok([after.x,after.y,after.z,frame.normalX,frame.normalZ].every(Number.isFinite))
+    assert.ok(Number.isFinite(before.y)&&Number.isFinite(terrainHeight(s.d,s.l)))
+  }
+})
+
 test('Secondary island roads have physical contact heights matching their raised asphalt',()=>{
   const bands=[600,1800,3000,4200,5300]
   for(const distance of [1000,8217,14000,23000]){
