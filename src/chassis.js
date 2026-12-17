@@ -1,7 +1,7 @@
 import {lineup} from './motor.js'
 import {resetRide,sampleRide} from './ride.js'
 import {stepAero,stepBrakes} from './thermals.js'
-import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH,PAVE,terrainHeight,worldFrame,FREE_WORLD_LIMIT} from './route.js'
+import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH,PAVE,terrainHeight,driveableHeight,worldFrame,FREE_WORLD_LIMIT} from './route.js'
 
 const {abs,atan,atan2,cos,exp,max,min,sign,sin,sqrt,tanh}=Math
 export const damp=(a,b,g,t)=>mix(a,b,1-exp(-g*t))
@@ -182,14 +182,14 @@ export function stepChassis(s,input,dt){
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
   const map=freeDrive?worldFrame(s.d,s.l):null
   const frameL=freeDrive?s.l:clamp(s.l,-32,32)
-  const slope=offroad?(terrainHeight(s.d+1,s.l)-terrainHeight(s.d-1,s.l))*.5/(map?.scale||1):grade(s.d)
-  const incline=offroad?(terrainHeight(s.d,s.l+1)-terrainHeight(s.d,s.l-1))*.5/(map?.lateralScale||1):bank(s.d)-.00234*s.l
+  const slope=offroad?(driveableHeight(s.d+1,s.l)-driveableHeight(s.d-1,s.l))*.5/(map?.scale||1):grade(s.d)
+  const incline=offroad?(driveableHeight(s.d,s.l+1)-driveableHeight(s.d,s.l-1))*.5/(map?.lateralScale||1):bank(s.d)-.00234*s.l
   const k=curve(s.d)
   const rRoad=map?.heading??heading(s.d)
   const steeringLock=cfg.lock*(freeDrive?1.12:1)
   const cy=cos(s.yaw),sy=sin(s.yaw)
   const pitchGrade=offroad?
-    (terrainHeight(s.d+2,s.l)-2*terrainHeight(s.d,s.l)+terrainHeight(s.d-2,s.l))*.25/(map.scale*map.scale):
+    (driveableHeight(s.d+2,s.l)-2*driveableHeight(s.d,s.l)+driveableHeight(s.d-2,s.l))*.25/(map.scale*map.scale):
     (grade(s.d+2)-grade(s.d-2))*.25
   const vertical=clamp(1+speed*speed*pitchGrade/GRAVITY,.69,1.251)
   s.normalG=damp(s.normalG,vertical,8,dt)
