@@ -315,6 +315,8 @@ export class Strada {
     }
     if(this.menu.page)return
     if(name==='map'){
+      this.hideHud=false
+      this.hud.root.hidden=false
       this.hud.toggleWorldMap()
       this.audio.cue('tap')
       this.invalidate()
