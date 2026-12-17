@@ -408,6 +408,13 @@ export class Menu {
       if(event||s.pair)return
       p.openWorld=!p.openWorld
       if(p.openWorld&&s.autopilot)s.toggleCruise()
+      if(!p.openWorld&&Math.abs(s.l)>5.25){
+        s.l=1.38
+        s.sideVel=0
+        s.lat=0
+        s.rot=0
+        s.yaw=0
+      }
       app.applyPrefs()
       app.hud.toast(p.openWorld?'Open world enabled':'Road-only driving enabled',2.1)
       this.build()
