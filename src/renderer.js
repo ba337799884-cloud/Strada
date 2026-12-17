@@ -54,6 +54,7 @@ import {loadFunivia} from './funivia.js'
 import {loadBridges} from './bridges.js'
 import {loadBasin} from './basin.js'
 import {CHUNK,roadPoint,groundPoint,terrainHeight,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
+import {WorldMap,cityTerrainHeight} from './world-map.js'
 
 const V=T.Vector3, M=T.Matrix4
 const defaultViews=[
@@ -186,6 +187,14 @@ export class Renderer {
     this.landscape.configure(this.view)
     this.riva=new Riva(habitat,this.u,coast)
     this.scene.add(this.riva.root,this.nature.root,ivy.root,sprigs.root,cascade.root,understory.root)
+    this.worldMap=new WorldMap(this.u,this.materials,this.villages)
+    await this.worldMap.build()
+    this.scene.add(this.worldMap.root)
+    this.worldMap.root.visible=false
+    this.routeRoots=[this.stage,crinale.root,lampGlass.root,observatory.root,timing.root,forte.root,wings.root,porto.root,
+      villages.root,bridges.root,basin.root,tunnels.root,funivia.root,stella.root,this.nature.root,this.riva.root,
+      ivy.root,sprigs.root,cascade.root,understory.root]
+    this.mapModeActive=false
     this.shadowCamera=new T.OrthographicCamera(-55,55,33,-33,1,238)
     this.sunCache=new SunCache()
     this.shadowDepth=new T.MeshDepthMaterial({side:T.DoubleSide})
@@ -209,6 +218,21 @@ export class Renderer {
     this.resize()
     this.stream(0,true)
     notify()
+  }
+  setWorldMode(mapMode){
+    const active=!!mapMode
+    if(this.mapModeActive===active)return
+    this.mapModeActive=active
+    this.worldMap.root.visible=active
+    for(const root of this.routeRoots)root.visible=!active
+    if(active){
+      for(const [car] of this.trafficPool){car.removeFromParent()}
+      this.trafficPool.clear()
+      this.localCars.length=0
+      for(const light of this.u.cars.value)light.set(1e4,0,1e4,0)
+      if(this.rival?.root)this.rival.root.visible=false
+    }
+    this.force=true
   }
   model(id){
     if(this.data[id])return Promise.resolve(this.data[id])
@@ -352,9 +376,15 @@ export class Renderer {
   }
   updateCar(s,shutter=false){
     const {d,l,vel}=s
-    const a=heading(d)+(s.yaw||0)
+    const mapMode=!!(s.mapMode&&s.mode==='drive')
+    const a=(mapMode?0:heading(d))+(s.yaw||0)
     const offroad=!!(s.openWorld&&s.mode==='drive'&&Math.abs(l)>5.25)
-    if(offroad){
+    if(mapMode){
+      this.car.position.set(l,cityTerrainHeight(d,l)+.009,-d)
+      const slope=(cityTerrainHeight(d+1,l)-cityTerrainHeight(d-1,l))*.5
+      const incline=(cityTerrainHeight(d,l+1)-cityTerrainHeight(d,l-1))*.5
+      this.car.rotation.set(Math.atan(slope),-a,Math.atan(incline),'YXZ')
+    }else if(offroad){
       this.car.position.copy(groundPoint(d,l,.009))
       const slope=(terrainHeight(d+1,l)-terrainHeight(d-1,l))*.5
       const incline=(terrainHeight(d,l+1)-terrainHeight(d,l-1))*.5
@@ -378,7 +408,7 @@ export class Renderer {
     const u=this.u
     u.playerPos.value.copy(this.car.position);u.playerDir.value.set(Math.sin(a),0,-Math.cos(a))
     u.brakePower.value=brake;u.lampsOn.value=light
-    u.forest.value=blend(d,forests,76)
+    u.forest.value=mapMode?.42:blend(d,forests,76)
   }
   // A second driver has the same bodywork and deformation mesh as the
   // local car. Both can select the same model: their paint, wheel frames,
@@ -452,6 +482,7 @@ export class Renderer {
   }
   positionCamera(s,orbit){
     const {d,l,vel}=s
+    const mapMode=!!(s.mapMode&&s.mode==='drive')
     const cam=this.camera,aspect=cam.aspect
     const v=defaultViews[this.camIndex]
     const glance=this.look.enabled&&!orbit
@@ -461,8 +492,8 @@ export class Renderer {
     const seated=orbit?.seat?orbit:null
     const driving=!!seated||this.camIndex===4&&!orbit&&!this.look.rear
     cam.near=driving?.077:.222
-    const g=grade(d)
-    const a=heading(d)
+    const g=mapMode?(cityTerrainHeight(d+1,l)-cityTerrainHeight(d-1,l))*.5:grade(d)
+    const a=mapMode?0:heading(d)
     const speed=smooth(2,70,Math.abs(vel))
     const relAspect=clamp(1.57/aspect,1,2.4)
     if(cam.view?.enabled)cam.clearViewOffset()
@@ -472,8 +503,8 @@ export class Renderer {
       this.look.position(cam,s,this.car.position,this.camIndex)
     }else{
       const look=this.camIndex>=2
-      const lead=heading(d+12+speed*8)-a
-      const rot=a+(s.camYaw??s.yaw??0)*(look?.87:.42)
+      const lead=mapMode?0:heading(d+12+speed*8)-a
+      const rot=mapMode?s.yaw:a+(s.camYaw??s.yaw??0)*(look?.87:.42)
       const z=v.z+(look?0:(relAspect-1)*1.13+speed*.28)
       const y=v.y+(!look?(relAspect-1)*.52:0)
       const da=rot+(look?.04:.196)*lead
@@ -482,7 +513,8 @@ export class Renderer {
       cam.position.z+=Math.cos(rot)*z
       cam.position.y+=y-g*z+(s.shake||0)
       cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6
-      cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+bank(d)*.48,'YXZ')
+      const roll=mapMode?(cityTerrainHeight(d,l+1)-cityTerrainHeight(d,l-1))*.5:bank(d)
+      cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+roll*.48,'YXZ')
     }
     cam.updateProjectionMatrix();cam.updateMatrixWorld()
     this.u.eyePos.value.copy(cam.position)
@@ -494,7 +526,7 @@ export class Renderer {
     const u=this.u,c=this.shadowCamera
     this.shadowTex=plan.target
     if(plan.first){
-      const center=roadPoint(plan.anchor+28,0,3.8)
+      const center=this.mapModeActive?this.car.position.clone():roadPoint(plan.anchor+28,0,3.8)
       const dir=u.sun.value.clone()
       dir.y=mix(.537,.354,u.dusk.value)
       c.position.copy(center).addScaledVector(dir,116)
@@ -510,12 +542,14 @@ export class Renderer {
     this.visible(plan.anchor,77,162)
     c.layers.set(0)
     this.r.render(this.scene,c)
-    c.layers.set(3)
-    this.nature.selectPass(3)
-    this.scene.overrideMaterial=this.nature.depth
-    this.r.autoClear=false
-    this.r.render(this.scene,c)
-    this.r.autoClear=true
+    if(!this.mapModeActive){
+      c.layers.set(3)
+      this.nature.selectPass(3)
+      this.scene.overrideMaterial=this.nature.depth
+      this.r.autoClear=false
+      this.r.render(this.scene,c)
+      this.r.autoClear=true
+    }
     u.clock.value=now
     this.scene.overrideMaterial=old
     this.sky.visible=true
