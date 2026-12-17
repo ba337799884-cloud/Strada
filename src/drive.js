@@ -134,7 +134,7 @@ export class Drive {
     this.event('recover',{penalty})
   }
   toggleCruise(){
-    if(this.racing||this.competing||this.finished||this.wrecked)return false
+    if(this.mapMode||this.racing||this.competing||this.finished||this.wrecked)return false
     this.autopilot=!this.autopilot
     this.passing=null
     this.nextPlan=0
