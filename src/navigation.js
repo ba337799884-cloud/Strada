@@ -36,8 +36,8 @@ export function compass(canvas,chart){
   bezel.addColorStop(0,'#fffdf4cb');bezel.addColorStop(.43,'#fffefa5d');bezel.addColorStop(1,'#e1e9ed48')
   let index,track
   const cityRoads=cityRoadLayout()
-  const cityRect=(d,l,w,h,color)=>{
-    const x=(l-s.l-w*.5)*.0183,y=-(d-s.d+h*.5)*.0183
+  const cityRect=(state,d,l,w,h,color)=>{
+    const x=(l-state.l-w*.5)*.0183,y=-(d-state.d+h*.5)*.0183
     c.fillStyle=color;c.fillRect(x,y,w*.0183,h*.0183)
   }
   return (s,k)=>{
@@ -56,15 +56,15 @@ export function compass(canvas,chart){
       c.fillStyle='#66734f'
       c.fillRect(Math.max(x0,shore),y0,x1-Math.max(x0,shore),y1-y0)
       // Parks, residential blocks, the airport runway and the docks.
-      cityRect(11680,-1850,540,730,'#64865a')
-      cityRect(15120,1050,620,460,'#65865a')
-      cityRect(10100,1750,480,330,'#69885b')
-      cityRect(13280,-2350,530,430,'#555e58')
-      cityRect(13100,2450,550,430,'#58625b')
-      cityRect(15350,2500,420,340,'#59645c')
-      cityRect(14850,-3400,480,360,'#566158')
-      cityRect(9350,3850,80,2260,'#3c4448')
-      cityRect(14400,-3950,1000,130,'#5d7460')
+      cityRect(s,11680,-1850,540,730,'#64865a')
+      cityRect(s,15120,1050,620,460,'#65865a')
+      cityRect(s,10100,1750,480,330,'#69885b')
+      cityRect(s,13280,-2350,530,430,'#555e58')
+      cityRect(s,13100,2450,550,430,'#58625b')
+      cityRect(s,15350,2500,420,340,'#59645c')
+      cityRect(s,14850,-3400,480,360,'#566158')
+      cityRect(s,9350,3850,80,2260,'#3c4448')
+      cityRect(s,14400,-3950,1000,130,'#5d7460')
       // Airport runway markings.
       const runwayX=(3850-s.l)*scale,runwayY=-(9350-s.d)*scale
       c.fillStyle='#aab2b3';c.fillRect(runwayX-1.1,runwayY-20.7,2.2,41.4)
