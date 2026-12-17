@@ -306,7 +306,19 @@ export class Strada {
     }
   }
   action(name){
-    if(!this.ready||this.menu.page)return
+    if(!this.ready)return
+    if(name==='pause'&&this.hud.mapOpen){
+      this.hud.toggleWorldMap(false)
+      this.invalidate()
+      return
+    }
+    if(this.menu.page)return
+    if(name==='map'){
+      this.hud.toggleWorldMap()
+      this.audio.cue('tap')
+      this.invalidate()
+      return
+    }
     const s=this.state,p=this.prefs
     if(name==='pause'||name==='photo'){
       this.audio.cue('confirm')
@@ -417,7 +429,7 @@ export class Strada {
     if(g.look.update(input,seconds,!!this.menu.page,this.reducedMotion.matches))this.invalidate()
     const parked=!s.pair&&!s.time&&!s.started&&!s.autopilot&&s.rain<.01&&
       !input.brake&&!input.hand&&!input.throttle&&!input.turn
-    const still=!!this.menu.page||parked||this.duo.locked
+    const still=!!this.menu.page||parked||this.duo.locked||this.hud.mapOpen
     if(this.still!==still){
       this.still=still
       this.dirty=true
