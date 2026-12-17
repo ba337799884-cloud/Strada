@@ -70,7 +70,7 @@ test('Every city shader factory creates a material with a real fragment shader',
     const material=create({})
     assert.equal(typeof material.vertexShader,'string')
     assert.equal(typeof material.fragmentShader,'string')
-    assert.match(material.fragmentShader,/void main\\s*\\(/)
+    assert.ok(material.fragmentShader.includes('void main(){'))
     material.dispose()
   }
 })
