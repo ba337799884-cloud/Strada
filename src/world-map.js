@@ -211,7 +211,7 @@ function buildingBatch(villages,lots){
       const k=i*3,x=model.points[k]*lot.sx,z=model.points[k+1]*lot.sz,y=model.points[k+2]*lot.sy
       g.p.push(lot.x+co*x+si*z,lot.y+y,-lot.d+si*x-co*z)
       const nx=model.normal[k]/127,ny=model.normal[k+1]/127,nz=model.normal[k+2]/127
-      g.n.push(co*nx+si*ny,nz,si*nx-co*ny)
+      g.n.push(co*nx+si*nz,ny,si*nx-co*nz)
       g.uv.push(model.uv[i*2],model.uv[i*2+1])
       g.info.push(model.data[i*4],model.data[i*4+1],model.data[i*4+2],model.data[i*4+3])
       const sh=model.shelter
@@ -527,16 +527,20 @@ function addPrimitives(builder){
     builder.quad([f,a,e,k],[[0,0],[1,0],[1,1],[0,1]],[-1,0,0],color)
     builder.quad([b,g,j,c],[[0,0],[1,0],[1,1],[0,1]],[1,0,0],color)
   }
-  // Streetlights follow the actual street grid, not an artificial city-wide lattice.
+  // Streetlights concentrate on the main boulevards and downtown grid.
   for(const road of cityRoadLayout()){
+    const core=road.axis==='D'?Math.abs(road.at)<2300:Math.abs(road.at-11920)<2200
+    if(!road.major&&!core)continue
+    const spacing=road.major?240:360
+    const sides=road.major?[-1,1]:[road.at%2?1:-1]
     if(road.axis==='D'){
-      for(let d=CITY_WORLD.minD+40;d<CITY_WORLD.maxD;d+=188)for(const side of [-1,1]){
+      for(let d=CITY_WORLD.minD+40;d<CITY_WORLD.maxD;d+=spacing)for(const side of sides){
         const l=road.at+side*11.1,y=cityTerrainHeight(d,l)
         cylinder(l,y,-d,.105,6.7,[.105,.116,.125],8)
         box(l,y+6.42,-d,.68,.21,.68,[.18,.19,.18])
       }
     }else{
-      for(let l=CITY_WORLD.minL+40;l<CITY_WORLD.maxL;l+=188)for(const side of [-1,1]){
+      for(let l=CITY_WORLD.minL+40;l<CITY_WORLD.maxL;l+=spacing)for(const side of sides){
         const d=road.at+side*11.1,y=cityTerrainHeight(d,l)
         cylinder(l,y,-d,.105,6.7,[.105,.116,.125],8)
         box(l,y+6.42,-d,.68,.21,.68,[.18,.19,.18])
@@ -674,7 +678,7 @@ export class WorldMap{
       const d=grove.d+(rand()-.5)*grove.rd*2
       const l=grove.l+(rand()-.5)*grove.rl*2
       const onRoad=roads.some(r=>r.axis==='D'?Math.abs(l-r.at)<14:Math.abs(d-r.at)<14)
-      if(onRoad)continue
+      if(onRoad||cityTerrainHeight(d,l)<.2)continue
       const species=Math.floor(rand()*5)
       const scale=species===4?10+rand()*8:13+rand()*12
       const position=V(l,cityTerrainHeight(d,l)-.08,-d)
