@@ -194,7 +194,7 @@ export class Menu {
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
         (s.racing?'':row('race','Road race','chequers'))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
-        (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+(event||s.pair?'':row('openWorld',p.openWorld?'Open world · On':'Explore open world','pin'))+row('route','Route map','pin')+challenge+times+
+        (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+(event||s.pair?'':row('mapMode',p.mapMode?'Vesper Bay · City':'Strada · Mountain route','pin'))+row('route','Route map','pin')+challenge+times+
         row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
@@ -404,20 +404,14 @@ export class Menu {
     }
     if(name==='lobby'&&(event||s.pair||!app.duo.online))return
     if(s.pair&&['set-traffic','set-sky','set-weather','set-cinematic','set-rival','garage','route','race','trial','restart','restartNow'].includes(name))return
-    if(name==='openWorld'){
+    if(name==='mapMode'){
       if(event||s.pair)return
-      p.openWorld=!p.openWorld
-      if(p.openWorld&&s.autopilot)s.toggleCruise()
-      if(!p.openWorld&&Math.abs(s.l)>5.25){
-        s.l=1.38
-        s.sideVel=0
-        s.lat=0
-        s.rot=0
-        s.yaw=0
-      }
-      app.applyPrefs()
-      app.hud.toast(p.openWorld?'Open world enabled':'Road-only driving enabled',2.1)
-      this.build()
+      p.mapMode=!p.mapMode
+      s.mapMode=p.mapMode
+      s.openWorld=false
+      s.autopilot=false
+      app.restart(0,'drive')
+      app.hud.toast(p.mapMode?'Entering Vesper Bay':'Returning to Passo Sera',2.1)
       app.audio.cue('tap')
       return
     }
