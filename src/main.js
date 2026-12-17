@@ -96,7 +96,7 @@ export class Strada {
     else this.applyDesign()
     this.applyPrefs()
     this.state.reset()
-    this.journey.begin(this.state)
+    if(!this.state.mapMode)this.journey.begin(this.state)
     report(.55,'Preparing the light')
     await Promise.all([sample,warmDevice(game,(v,stage)=>report(.55+.4*v,stage),this.prefs.camera===4)])
     report(.97,'Ready at Lago di Sera')
@@ -117,7 +117,7 @@ export class Strada {
       if(staging)this.installStudio()
     }
     if(!staging)requestAnimationFrame(this.frame)
-    const checkpoint=()=>this.state.pair?this.duo.checkpoint():this.journey.checkpoint(this.state,true)
+    const checkpoint=()=>this.state.pair?this.duo.checkpoint():!this.state.mapMode&&this.journey.checkpoint(this.state,true)
     addEventListener('pagehide',checkpoint)
     addEventListener('resize',()=>{this.plan=null;this.quality();game.resize();this.invalidate()})
     document.addEventListener('fullscreenchange',()=>{
@@ -174,8 +174,10 @@ export class Strada {
   resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
   restart(distance=0,mode=this.state.mode){
     this.state.difficulty=this.prefs.difficulty
+    this.state.mapMode=!!this.prefs.mapMode&&mode==='drive'
+    this.state.openWorld=false
     this.state.reset(distance,mode)
-    this.journey.begin(this.state)
+    if(!this.state.mapMode)this.journey.begin(this.state)
     this.trial.start(this.state)
     this.sectors.result=null
     this.record=false
@@ -435,7 +437,7 @@ export class Strada {
         if(s.racing)this.trial.tick(s)
         if(s.wrecked&&s.wreckTime>wreckDuration)s.recover()
       }
-      this.journey.checkpoint(s)
+      if(!s.mapMode)this.journey.checkpoint(s)
       this.input.feedback.flush(now)
       if(s.racing&&!s.finished)this.trial.show(s,this.prefs.rival)
       const active=!!s.pair||s.wrecked||s.autopilot||Math.abs(s.vel)>.12||s.idle<1.6||(s.racing||s.competing)&&s.started
