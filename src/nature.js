@@ -3,7 +3,7 @@ import {meadowGeometry,meadowMaterial} from './meadow.js'
 import {crownMesh,relaxSprays} from './nature-lod.js'
 import {binary} from './asset.js'
 import {profiles} from './fidelity.js'
-import {CHUNK,roadPoint,groundPoint,heading} from './route.js'
+import {CHUNK,roadPoint,groundPoint,heading,worldFrame} from './route.js'
 import {STRIDE} from './scatter.js'
 import {plantMaterials} from './vegetation.js'
 import {Landscape} from './landscape.js'
@@ -184,7 +184,7 @@ export class Nature {
     const end=c+Math.ceil((view.forest+14)/CHUNK)
     this.landscape.warm(c,lateral)
     const eye=lateral?groundPoint(d,lateral):roadPoint(d)
-    const angle=heading(d)+yaw,fx=Math.sin(angle),fz=-Math.cos(angle)
+    const angle=worldFrame(d,lateral).heading+yaw,fx=Math.sin(angle),fz=-Math.cos(angle)
     const density=this.density
     const aperture=camera?Math.max(.92,Math.tan(camera.fov*Math.PI/360)*camera.aspect+.193):2.73
     this.mat.uniforms.woodAnchor.value.set(eye.x,eye.z)
