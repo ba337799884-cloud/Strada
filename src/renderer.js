@@ -408,7 +408,7 @@ export class Renderer {
     const u=this.u
     u.playerPos.value.copy(this.car.position);u.playerDir.value.set(Math.sin(a),0,-Math.cos(a))
     u.brakePower.value=brake;u.lampsOn.value=light
-    u.forest.value=mapMode?.42:blend(d,forests,76)
+    u.forest.value=mapMode?.055:blend(d,forests,76)
   }
   // A second driver has the same bodywork and deformation mesh as the
   // local car. Both can select the same model: their paint, wheel frames,
@@ -622,7 +622,8 @@ export class Renderer {
       this.barriers.apply(s.rails,this.chunks,this.index)
     }
     this.rig.update(d,time)
-    if(mapMode)this.u.under.value=0
+    if(mapMode){this.u.under.value=0;this.u.sight.value=4800}
+    else this.u.sight.value=this.view.sight
     this.u.timedRun.value=Number(!mapMode&&!!(s.racing||s.competing))
     if(!mapMode){
       this.forte.update(d,time)
