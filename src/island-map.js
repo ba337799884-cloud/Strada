@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {LENGTH,sidePoint,terrainHeight,coastWidth,smooth} from './route.js'
+import {LENGTH,sidePoint,terrainHeight,coastWidth,smooth,islandBridgeBlend,islandRoadHeight} from './route.js'
 import {mapRoadBands,mapCrossings} from './world-design.js'
 import {common} from './light.js'
 
@@ -8,9 +8,7 @@ const ROAD_LIFT=.17
 const ROAD_HALF_WIDTH=4.12
 
 function roadHeight(d,l){
-  const ground=terrainHeight(d,l)+ROAD_LIFT
-  const bridge=smooth(-850,-690,l)*(1-smooth(-82,24,l))
-  return Math.max(ground,ground+(2.55-ground)*bridge)
+  return islandRoadHeight(d,l)
 }
 
 function makeRoadGeometry(){
@@ -44,7 +42,7 @@ function makeRoadGeometry(){
     let rows=[]
     const flush=()=>{finishRun(rows,width);rows=[]}
     for(let l=-6900;l<=6900;l+=18){
-      const bridge=smooth(-850,-690,l)*(1-smooth(-82,24,l))
+      const bridge=islandBridgeBlend(l)
       if(terrainHeight(station,l)<WATER_LEVEL+.15&&bridge<.08){flush();continue}
       const a=sidePoint(station-width,l),b=sidePoint(station+width,l)
       a.y=roadHeight(station-width,l);b.y=roadHeight(station+width,l)
