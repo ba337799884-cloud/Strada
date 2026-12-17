@@ -29,7 +29,7 @@ function settings(){
   const p={
     sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,openWorld:true,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
+    muted:false,track:0,rival:0,sfx:.8,music:.38,mapMode:true,openWorld:false,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
   if(staging)return p
   let data
@@ -236,7 +236,8 @@ export class Strada {
   }
   applyPrefs(){
     const p=this.prefs,g=this.game,s=this.state
-    s.openWorld=!!p.openWorld&&s.mode==='drive'
+    s.mapMode=!!p.mapMode&&s.mode==='drive'
+    s.openWorld=false
     const light=s.pair&&this.duo.setup||p
     const style=['journey','afternoon','sunset'][light.sky]
     if(g.rig.style!==style||g.rig.weather!==light.weather)g.force=true
@@ -252,7 +253,7 @@ export class Strada {
     s.manual=p.gearbox===1
     if(!s.manual)s.request=0
     if(!s.competing)s.difficulty=p.difficulty
-    s.trafficEnabled=p.traffic&&!s.racing&&!s.competing&&!s.pair
+    s.trafficEnabled=p.traffic&&!s.racing&&!s.competing&&!s.pair&&!s.mapMode
     s.updateTraffic(0)
     this.trial.show(s,p.rival)
     this.audio.apply()
