@@ -31,7 +31,9 @@ export function cityTerrainHeight(d,l){
   )
   const relief=ridge*(.87+.13*(1.-urban))+broad+detail
   const shore=clamp((Math.abs(l)-4050)/650,0,1)
-  return Math.max(-3.2,4.8+relief*(1.-.68*shore)-shore*8.6)
+  const terrain=Math.max(-3.2,4.8+relief*(1.-.68*shore)-shore*8.6)
+  const dock=d>=8660&&d<=9652&&l>=-4920&&l<=-4210
+  return dock?Math.max(terrain,-2.12):terrain
 }
 export function cityRoadLayout(){
   const {minD,maxD,minL,maxL,roadStep}=CITY_WORLD
@@ -464,7 +466,7 @@ const citySolids=cityCollisionBoxes()
 // repeated solver passes also separate it from close building corners.
 export function resolveCityCollision(s){
   if(!s?.mapMode||s.mode!=='drive')return false
-  const dockZone=s.d>8600&&s.d<9700&&s.l< -4100&&s.l> -5000
+  const dockZone=s.d>=8660&&s.d<=9652&&s.l>=-4940&&s.l<=-4180
   if(cityTerrainHeight(s.d,s.l)<-.65&&!dockZone){
     const side=Math.sign(s.l)||1
     let lo=0,hi=Math.abs(s.l)
@@ -555,7 +557,7 @@ function addPrimitives(builder){
 function makeDock(materials){
   const b=new GeometryBuilder(true)
   const decks=[8700,9150,9600]
-  const deckY=(d,l)=>Math.max(-2.12,cityTerrainHeight(d,l)+.2)
+  const deckY=(d,l)=>cityTerrainHeight(d,l)+.009
   for(const d of decks){
     const points=[worldPos(d,-4210,deckY(d,-4210)),worldPos(d,-4920,deckY(d,-4920)),
       worldPos(d+52,-4920,deckY(d+52,-4920)),worldPos(d+52,-4210,deckY(d+52,-4210))]
