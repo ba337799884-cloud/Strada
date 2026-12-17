@@ -372,6 +372,16 @@ void main(){
   col*=ambientLight(n,P)+keyLight*(nl+.163)*sh;
   col*=mix(.706+.429*large.b,.868+.143*large.b,snow);
   col*=1.-min(.562,.49*concavity)*(1.-.39*snow);
+  // Kanto countryside: subtle terraced-field bands, shaded with Strada's
+  // existing field texture so the new region keeps the game's material style.
+  float kantoRegion=smoothstep(11900.,12400.,coord.y)*(1.-smoothstep(15700.,16200.,coord.y));
+  float fieldReach=smoothstep(7.,16.,abs(coord.x))*(1.-smoothstep(170.,235.,abs(coord.x)));
+  float paddyCoverage=kantoRegion*fieldReach*(1.-forest*.62)*(1.-alpine);
+  vec4 paddyTex=texture2D(fields,vec2(P.x*.0037+P.z*.0019,P.z*.0031-P.x*.0012));
+  float terraceLine=1.-smoothstep(.035,.085,abs(fract((P.x+P.z*.26)*.041+paddyTex.r*.12)-.5));
+  vec3 paddyColour=mix(vec3(.17,.205,.119),vec3(.265,.302,.17),paddyTex.g);
+  col=mix(col,paddyColour,paddyCoverage*(.19+.12*paddyTex.b));
+  col=mix(col,vec3(.34,.305,.184),paddyCoverage*terraceLine*.19);
   float glimmer=pow(sat(dot(n,safeNorm(sun+r))),32.);
   col+=keyLight*(sh*dampStone*glimmer*(.021+.155*ravine)*(1.-m*.71)*(1.-snow));
   if(reach>.68)col=mix(col,highlandColour(P,normalize(N)),smoothstep(.68,.837,reach));

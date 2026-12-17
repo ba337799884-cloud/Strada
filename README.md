@@ -4,7 +4,7 @@
 
 [![Verona Corsa 6S driving through the forest in Strada](media/Strada.png)](https://strada-passo-sera.lexn8.chatgpt.site/)
 
-Strada is one continuous 24 km free-drive region, from Lago di Sera through alpine forest and stone villages to the coast. Free drive starts in San Luca, and you can leave the road to explore the surrounding terrain without switching to a second map. The world keeps Strada's original cars, route renderer, asphalt and bridge materials, water, mountain terrain, grass, trees, lighting and detailed European village models. Time trials and races still use the same Passo Sera route. The solo game runs locally in the browser. The AI drivers use the same driving simulation. The online edition also has an invitation-only [private drive](#private-drive) for two people.
+Strada is one continuous 24 km Japan-inspired free-drive region, linking a coastal bay, cedar-covered touge roads, San Luca Harbor, rural Kanto-style fields, a snowy alpine pass and the Pacific coast. Free drive still starts in San Luca, and you can leave the road to explore the surrounding terrain without switching maps. The world uses Strada's own cars, road renderer, asphalt and bridge materials, water, mountain terrain, grass, trees, lighting and detailed building models; the new regional look is made with those existing game assets. Time trials and races use the same continuous route. The solo game runs locally in the browser. The AI drivers use the same driving simulation. The online edition also has an invitation-only [private drive](#private-drive) for two people.
 
 ## First drive
 
@@ -63,18 +63,18 @@ Paint, wheels and trim are saved per car. New profiles start in mph. Use **Setti
 
 | Distance | Region | Look for |
 | --- | --- | --- |
-| 0 km | Lago di Sera | Lake road, long viaducts and the island fortress |
-| 4 km | Bosco Verde | Waterfall, woodland creek and rock shelters |
-| 8 km | San Luca | Harbour, footbridge and villages |
-| 12 km | Val di Rocca | Upper valley, tunnels and the high bridge |
-| 16 km | Passo delle Aquile | Cable cars and the observatory |
-| 20 km | Costa d’Oro | Clifftop villages and the sunset run to Punta Stella |
+| 0 km | Shiosato Bay | Waterfront bends, long bridges and a broad bay |
+| 4 km | Aokimori Touge | Cedar-like forest, creek, rock shelters and tight bends |
+| 8 km | San Luca Harbor | The harbor district and the free-drive starting area |
+| 12 km | Kanto Fields | Open rural valley, field textures and flowing roads |
+| 16 km | Hakugin Alps | High mountain pass, tunnels, cable cars and snow |
+| 20 km | Izu Coast | Clifftop villages, ocean views and the run to Cape Shiro |
 
 The route menu lets you revisit locations. A clean time trial starts at the beginning. Hits and recovery cost time. In free drive, press **R** or tap the repair warning to recover. Each tyre has its own pressure, tread heat, abrasion and fatigue. A wheel-arch strike can rupture a tyre immediately. A smaller cut can start a leak and eventually tear the sidewall under load. A damaged tyre changes rolling resistance, grip and steering. The warning shows which wheel failed. Body panels, lights, glass and barriers react to contact. Damage is an approximation for real-time play.
 
 ### Free drive
 
-Free drive uses the original Passo Sera world and starts in San Luca. The road remains the same detailed Strada road, and the surrounding alpine ground, trees, grass, lake, coast, bridges and stone-and-timber village buildings use the same materials and models as the mountain route. In free drive, the car can cross the roadside barriers and continue over the terrain; handling and grip change when you leave the asphalt. Use **R** to recover the car to the road near its current location.
+Free drive uses the new Japan-inspired regional layout and starts in San Luca Harbor. The road, trees, ground, water, bridges and buildings are still Strada's existing models and materials; the world changes come from the route profile, region-specific scenery distribution and terrain shading. This is an original layout inspired by Japanese driving environments, not a copy of Forza's map or game assets. In free drive, the car can cross the roadside barriers and continue over the terrain; handling and grip change when you leave the asphalt. Use **R** to recover the car to the road near its current location.
 
 ### Performance
 

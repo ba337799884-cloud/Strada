@@ -8,9 +8,13 @@ import {cuts} from './verge-ground.js'
 import {underplant} from './underplant.js'
 import {beds} from './bedding.js'
 import {footholds} from './argine-sites.js'
+import {japanTreeSpecies} from './world-design.js'
 export {cuts}
 export const STRIDE=20
 const crown=[[17.37,19.37],[18.54,19.09],[16.42,22.58],[11.125,22.224],[3.957,16.827]]
+
+// Keep the existing Strada tree meshes, but distribute their species to suit
+// the coastal, cedar-forest, rural and alpine regions of the new world.
 const firstTrees=[
   [-4.6,7.32,2,16.4,2.52],[1.68,-7.12,2,18.733,1.947],[6.68,6.68,0,17.3,1.31],
   [17.12,6.47,2,15.79,.813],[22.62,10.45,3,18.729,1.55],[30.7,-8.51,2,12.58,1.932],
@@ -151,14 +155,14 @@ export function scatter(index){
         outcrop(d,s,5+Math.floor(rng()*4),w,hh,u(2.83,6.12),u(-.48,.346),u(5.376,7.167),u(-.36,.346),u(-.29,.061),u(.728,1.17),u(.913,1.061))
       }
       if(!open&&!ranges(d,tunnels,8)&&rng()<(near?.336+wood*.332:.091+wood*.446)*(1-village*.878)){
-        let id=rng()<.19+wood*.046?3:Math.floor(u(0,3))
-        if(sector===2||sector===5)id=rng()<.5?4:id
+        let id=japanTreeSpecies(stageAt(d),rng())
+        if(wood>.76&&rng()<.18)id=2
         if(bare)id=3
         const l=s*u(6.221,9.21)
         tree(d,l,id,u(13.71,21.42)*(bare?.69:1),u(0,TAU))
       }
       if(!open&&rng()<(.304+wood*.27)*(1.-village*.88)){
-        const id=rng()<.578||bare?3:Math.floor(rng()*3)
+        const id=bare?3:japanTreeSpecies(stageAt(d),rng())
         tree(d,s*u(10.49,17.3),id,u(12.71,22.04),u(0,TAU))
       }
       if(village<.21){
@@ -176,7 +180,7 @@ export function scatter(index){
         if(ranges(d,bridges,32)||ranges(d,tunnels,16)||ranges(d,towns,18))continue
         const l=u(31,148),wood=blend(d,forests,74)
         if(creekExtent(d)>.2&&l<creekWidth(d)+9)continue
-        const id=wood>.47?Math.floor(u(0,4)):Math.floor(u(0,3))
+        const id=japanTreeSpecies(stageAt(d),rng())
         tree(d,l,id,u(14.7,23.1),u(0,TAU))
       }
     }
@@ -188,7 +192,7 @@ export function scatter(index){
       if(s<0&&d>-30&&d<137)continue
       if(s<0&&l<-30&&blend(d,forests,12)<.5&&rng()>.52)continue
       const n=noise(d*.015,l*.032)
-      const id=n>.156?Math.floor(u(0,3)):3
+      const id=n>.156?japanTreeSpecies(stageAt(d),rng()):3
       if(sector===4&&rng()<.43)continue
       tree(d,l,id,u(13.1,23.36),u(.31,5.286),true)
     }
