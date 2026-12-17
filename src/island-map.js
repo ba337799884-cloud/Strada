@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {LENGTH,sidePoint,terrainHeight,coastWidth,smooth,islandBridgeBlend,islandRoadHeight} from './route.js'
+import {LENGTH,sidePoint,terrainHeight,coastWidth,islandRoadHeight} from './route.js'
 import {mapRoadBands,mapCrossings} from './world-design.js'
 import {common} from './light.js'
 
@@ -41,9 +41,11 @@ function makeRoadGeometry(){
   function crossRoad(station,width=3.82){
     let rows=[]
     const flush=()=>{finishRun(rows,width);rows=[]}
-    for(let l=-6900;l<=6900;l+=18){
-      const bridge=islandBridgeBlend(l)
-      if(terrainHeight(station,l)<WATER_LEVEL+.15&&bridge<.08){flush();continue}
+    for(let l=-6900;l<=6900;l+=9){
+      // Only keep sections whose raised road surface clears the sea plane.
+      // This gives the causeway a clean shoreline join instead of drawing
+      // asphalt underneath the water shader.
+      if(roadHeight(station,l)<WATER_LEVEL+.15){flush();continue}
       const a=sidePoint(station-width,l),b=sidePoint(station+width,l)
       a.y=roadHeight(station-width,l);b.y=roadHeight(station+width,l)
       rows.push({a,b,along:l})
