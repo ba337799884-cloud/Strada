@@ -48,12 +48,13 @@ function settings(){
   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
   return p
 }
-function fatal(e){
+function fatal(e,runtime=false){
   console.error(e)
   loader.hidden=false;loader.className='error'
-  document.getElementById('loadMessage').textContent=/webgl|context/i.test(e?.message)?
+  const detail=/webgl|context/i.test(e?.message)?
     'WebGL 2 is unavailable. Enable graphics acceleration in your browser and refresh this page.':
-    'The game could not load. '+(e?.message||'Please check the game files and refresh.')
+    (e?.message||'Please check the game files and refresh.')
+  document.getElementById('loadMessage').textContent=runtime?'The game stopped: '+detail:'The game could not load. '+detail
 }
 export class Strada {
   constructor(){
@@ -420,7 +421,8 @@ export class Strada {
   }
   frame(now){
     requestAnimationFrame(this.frame)
-    if(document.hidden||this.lost||this.saving)return
+    if(this.crashed||document.hidden||this.lost||this.saving)return
+    try{
     const s=this.state,g=this.game
     const seconds=this.last?(now-this.last)*.001:0
     this.last=now
@@ -478,6 +480,12 @@ export class Strada {
     const measure=!still&&(this.prefs.dynamic||this.prefs.fps)&&this.workTimer.begin()
     try{g.draw(s,s.time,this.menu.page?this.menu.orbit:null,still)}
     finally{if(measure)this.workTimer.end()}
+    }catch(error){
+      this.crashed=true
+      this.ready=false
+      this.input.clear()
+      fatal(error,true)
+    }
   }
 }
 
