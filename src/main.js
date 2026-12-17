@@ -22,7 +22,6 @@ import {AudioDirector,tracks} from './audio.js'
 
 const params=new URLSearchParams(location.search)
 const staging=params.get('test')==='1'
-const testHarness=globalThis.__STRADA_TEST_MODE__===true
 const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey='strada-passo-sera-1'
@@ -30,7 +29,7 @@ function settings(){
   const p={
     sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,mapMode:!testHarness,openWorld:false,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
+    muted:false,track:0,rival:0,sfx:.8,music:.38,mapMode:false,openWorld:false,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
   if(staging){p.mapMode=false;return p}
   let data
@@ -86,6 +85,11 @@ export class Strada {
     this.dirty=true
   }
   async prepare(){
+    if(!staging){
+      let stored=null
+      try{stored=JSON.parse(localStorage.getItem(saveKey))}catch{}
+      if(!stored||typeof stored.mapMode!=='boolean')this.prefs.mapMode=true
+    }
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
     report(0,this.prefs.mapMode?'Opening Vesper Bay':'Opening the route')
     const game=this.game=new Renderer(canvas,v=>report(.54*v,v<.49?'Loading the landscape':'Preparing the road'))
@@ -105,7 +109,7 @@ export class Strada {
     game.draw(this.state,0,null,true)
     this.samples=1;this.dirty=false
     this.hud.update(this.state,performance.now(),0,this.performanceInfo())
-    report(1,'Ready at Lago di Sera')
+    report(1,this.prefs.mapMode?'Ready in Vesper Bay':'Ready at Lago di Sera')
     this.hud.root.hidden=staging&&!params.has('hud')
     if(staging)loader.hidden=true
     else{
