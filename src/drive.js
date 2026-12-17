@@ -8,7 +8,7 @@ import {setup,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V} from './contact.js'
 import {resetTraffic,updateTraffic,cruiseControls} from './traffic.js'
 import {scoreRace} from './race.js'
-import {CITY_WORLD} from './world-map.js'
+import {CITY_WORLD,resolveCityCollision} from './world-map.js'
 
 const {abs,ceil,cos,exp,max,min,sin}=Math
 export const TICK=1/120
@@ -251,6 +251,7 @@ export class Drive {
     for(let i=0;i<count;i++){
       const before=this.d
       stepChassis(this,control,h)
+      if(this.mapMode)resolveCityCollision(this)
       this.updateTraffic(h)
       for(const other of this.nearby){
         if(abs(other.d-this.d)>5.49)break
