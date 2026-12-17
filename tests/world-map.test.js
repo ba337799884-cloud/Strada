@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {CITY_WORLD,cityRoadLayout,cityTerrainHeight} from '../src/world-map.js'
+import {CITY_WORLD,cityRoadLayout,cityTerrainHeight,resolveCityCollision,terrainMaterial,towerMaterial,waterMaterial} from '../src/world-map.js'
 import {Drive} from '../src/drive.js'
 
 test('Vesper Bay is a separate bounded world, not a lateral extension of the mountain road',()=>{
@@ -46,7 +46,6 @@ test('Free drive starts inside the city and can progress without triggering Stra
   assert.equal(s.finished,false)
 })
 
-import {resolveCityCollision} from '../src/world-map.js'
 
 test('City buildings stop the car instead of letting it pass through',()=>{
   const s={mapMode:true,mode:'drive',d:11760,l:-720,yaw:0,vel:22,sideVel:0,rot:0}
@@ -63,4 +62,15 @@ test('The open-world car is kept outside the water except at the harbour',()=>{
   const dock={mapMode:true,mode:'drive',d:9150,l:-4800,yaw:0,vel:0,sideVel:0,rot:0}
   resolveCityCollision(dock)
   assert.equal(dock.l,-4800)
+})
+
+
+test('Every city shader factory creates a material with a real fragment shader',()=>{
+  for(const create of [terrainMaterial,towerMaterial,waterMaterial]){
+    const material=create({})
+    assert.equal(typeof material.vertexShader,'string')
+    assert.equal(typeof material.fragmentShader,'string')
+    assert.match(material.fragmentShader,/void main\\s*\\(/)
+    material.dispose()
+  }
 })
