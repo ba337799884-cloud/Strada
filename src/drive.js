@@ -3,7 +3,7 @@ import {stepCoat} from './patina.js'
 import {RailHistory} from './rails.js'
 import {resetRide} from './ride.js'
 import {lineup} from './motor.js'
-import {clamp,heading,stageAt,STAGE,LENGTH} from './route.js'
+import {clamp,heading,stageAt,STAGE,LENGTH,FREE_WORLD_LIMIT} from './route.js'
 import {setup,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V} from './contact.js'
 import {resetTraffic,updateTraffic,cruiseControls} from './traffic.js'
@@ -69,7 +69,7 @@ export class Drive {
   reset(distance=0,mode=this.mode){
     if(mode!=='pair')this.pair=null
     const freeDrive=!!this.openWorld&&mode==='drive'
-    const d=freeDrive?clamp(distance||FREE_DRIVE_START.d,0,LENGTH):mode==='race'?0:clamp(distance,0,LENGTH)
+    const d=freeDrive?clamp(distance||FREE_DRIVE_START.d,-FREE_WORLD_LIMIT.distance,LENGTH+FREE_WORLD_LIMIT.distance):mode==='race'?0:clamp(distance,0,LENGTH)
     this.hitHistory.clear()
     this.rails=new RailHistory()
     Object.assign(this,{mode,openWorld:freeDrive,d,l:freeDrive?FREE_DRIVE_START.l:1.38,time:0,idle:0,penalty:0,runTime:0,peak:0,
