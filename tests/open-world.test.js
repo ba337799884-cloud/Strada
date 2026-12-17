@@ -55,6 +55,23 @@ test('Free drive starts on a secondary San Luca street and continues past the ro
 })
 
 
+
+test('Sustained driving on the outlying town street keeps physics and terrain finite',()=>{
+  const s=new Drive()
+  s.openWorld=true
+  s.trafficEnabled=false
+  s.reset(FREE_DRIVE_START.d,'drive')
+  assert.equal(s.l,FREE_DRIVE_START.l)
+  assert.ok(driveableHeight(s.d,s.l)>-6.42)
+  for(let i=0;i<1200;i++){
+    s.tick({throttle:.32,turn:i%240<120?.12:-.12})
+    assert.ok([s.d,s.l,s.vel,s.sideVel,s.yaw,driveableHeight(s.d,s.l)].every(Number.isFinite))
+    assert.ok(s.d>=-FREE_WORLD_LIMIT.distance&&s.d<=LENGTH+FREE_WORLD_LIMIT.distance)
+    assert.ok(Math.abs(s.l)<=FREE_WORLD_LIMIT.lateral)
+  }
+  assert.ok(s.d>FREE_DRIVE_START.d,'the car should keep moving through the off-road world')
+})
+
 test('Free roam recovers to the road instead of leaving the car underwater',()=>{
   const events=[]
   const s=new Drive(name=>events.push(name))
