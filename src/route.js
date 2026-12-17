@@ -1,11 +1,17 @@
 import {Vector3, MathUtils} from 'three'
-import {japanRegions, japanFinishName} from './world-design.js'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
 export const TAU=Math.PI*2
 export const LENGTH=24000, STAGE=4000, CHUNK=80, PAVE=4.25, RAIL=4.68
-export const sections=japanRegions
-export const finishName=japanFinishName
+export const sections=[
+  {name:'Lago di Sera',label:'Lakeside',start:0},
+  {name:'Bosco Verde',label:'Old forest',start:4000},
+  {name:'San Luca',label:'The villages',start:8000},
+  {name:'Val di Rocca',label:'Upper valley',start:12000},
+  {name:'Passo delle Aquile',label:'Mountain pass',start:16000},
+  {name:'Costa d’Oro',label:'Sunset coast',start:20000}
+]
+export const finishName='Punta Stella'
 export const tunnels=[[1472,1648],[5352,5512],[7112,7352],[10400,10560],[12912,13128],[14800,14944],[16312,16720],[19040,19144],[21136,21336],[22960,23152]]
 export const bridges=[[712,1032],[2896,3128],[5896,6080],[8936,9312],[11304,11576],[14104,14456],[17832,18144],[19712,19928],[20600,20976],[22520,22704],[23592,23792]]
 export const towns=[[2096,2392],[3248,3520],[7792,8544],[9632,9920],[10720,11112],[12128,12400],[15304,15648],[18640,18840],[21456,21920],[23232,23472]]
@@ -74,9 +80,9 @@ function buildPath(){
   let d=999,a=-.196
   while(d<LENGTH+pad+20){
     const sec=stageAt(d)
-    const twist=[.94,1.08,.74,.82,1.27,.96][sec]
+    const twist=[.9,.93,.84,1.04,1.16,.90][sec]
     const b=rng()>.73?a*.48+(rng()-.5)*.51:-Math.sign(a||1)*(.15+rng()*.57)*twist
-    const span=Math.max(Math.abs(a-b)*[118,98,148,132,76,112][sec],(74+rng()**2*125)/twist)
+    const span=Math.max(Math.abs(a-b)*[118,107,132,100,86,111][sec],(74+rng()**2*125)/twist)
     d+=span
     nodes.push([d,b]);a=b
     if(rng()<.21){
