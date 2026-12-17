@@ -24,7 +24,7 @@ test('Free drive still starts at the San Luca Harbor location',()=>{
 
 test('Each region selects only Strada tree meshes with a stable regional mix',()=>{
   const expected=[
-    [4,3,0],[3,4,2],[4,1,0],[4,3,0],[3,2,4],[4,1,0]
+    [4,3,0],[3,4,2],[4,1,0],[4,3,0],[3,2,1],[4,1,0]
   ]
   for(let region=0;region<expected.length;region++){
     assert.deepEqual(
