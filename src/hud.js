@@ -6,6 +6,7 @@ import {timeToRepair} from './incident.js'
 import {clamp,sections,stageAt,STAGE,LENGTH,finishName,timeStr} from './route.js'
 import {outlinedSpeed,dial,startAngle,sweep} from './instruments.js'
 import {compass} from './navigation.js'
+import {drawWorldMap} from './world-map.js'
 export {dial}
 const $=id=>document.getElementById(id)
 const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
@@ -54,13 +55,27 @@ export class HUD{
         <div class="quick">
           <button class="tapCamera" data-hold="back" aria-label="Hold for rear view">`+icon('rear',18)+`</button>
           <button class="tapCamera" data-do="camera" aria-label="Change camera">`+icon('view',18)+`</button>
-          <button data-do="sound" id="sound" aria-label="Toggle audio" title="Toggle audio · M"></button>
+          <button data-do="sound" id="sound" aria-label="Toggle audio" title="Toggle audio · N"></button>
+          <button data-do="map" id="mapToggle" aria-label="Open world map" title="World map · M">`+icon('world',18)+`</button>
           <i></i>
           <button data-do="pause" aria-label="Pause" title="Pause · Escape">`+icon('pause',18)+`</button>
         </div>
         <div id="fps" hidden><strong id="fpsValue">— FPS</strong><small id="fpsDetail"></small></div>
       </div>
       <div class="navigator"><canvas id="map" width="448" height="448" aria-label="Route ahead"></canvas></div>
+      <section class="worldMapOverlay" id="worldMapOverlay" role="dialog" aria-modal="true" aria-label="World map" hidden aria-hidden="true">
+        <header class="worldMapHeader">
+          <div><small>STRADA / FREE ROAM</small><strong>WORLD MAP</strong></div>
+          <button class="worldMapClose" data-do="map" aria-label="Close world map" title="Close · M or Escape">`+icon('close',19)+`<span>BACK</span></button>
+        </header>
+        <canvas id="worldMapCanvas" width="1600" height="900" aria-label="Full island map showing roads, towns and your location"></canvas>
+        <footer class="worldMapLegend">
+          <span><i class="legendPlayer"></i> YOU</span>
+          <span><i class="legendHighway"></i> HIGHWAY</span>
+          <span><i class="legendRoad"></i> TOWN ROADS</span>
+          <span class="worldMapHint">PRESS <kbd>M</kbd> OR <kbd>ESC</kbd> TO CLOSE</span>
+        </footer>
+      </section>
       <div class="instruments">
         `+dial()+`
         <span id="gear">1</span>
@@ -74,6 +89,9 @@ export class HUD{
       `+touchLayout()
     this.chart=new Chart()
     this.drawMap=compass($('map'),this.chart)
+    this.worldMapCanvas=$('worldMapCanvas')
+    this.mapOpen=false
+    this.nextWorldMap=0
     this.redline=7850
     this.showTime=0;this.nextMap=0
     this.announce=''
@@ -81,6 +99,19 @@ export class HUD{
     this.wideCabin=matchMedia('(min-aspect-ratio:4/3)')
     this.mapFrame=hud.querySelector('.navigator')
     hud.querySelectorAll('button[data-do]').forEach(b=>b.onclick=()=>{onAction(b.dataset.do);b.blur()})
+    $('worldMapOverlay').addEventListener('click',e=>{
+      if(e.target===$('worldMapOverlay'))onAction('map')
+    })
+  }
+  toggleWorldMap(force=!this.mapOpen){
+    this.mapOpen=!!force
+    const overlay=$('worldMapOverlay')
+    overlay.hidden=!this.mapOpen
+    overlay.setAttribute('aria-hidden',String(!this.mapOpen))
+    this.root.classList.toggle('worldMapOpen',this.mapOpen)
+    this.nextWorldMap=0
+    this.nextMap=0
+    return this.mapOpen
   }
   updatePrefs(p){
     $('sound').innerHTML=icon(p.muted?'muted':'volume',20)
@@ -111,6 +142,10 @@ export class HUD{
     if(this.showTime&&now>this.showTime){$('now').classList.remove('in');this.showTime=0}
   }
   update(s,now,fps,performanceInfo=null){
+    if(this.mapOpen&&now>=this.nextWorldMap){
+      drawWorldMap(this.worldMapCanvas,s)
+      this.nextWorldMap=now+220
+    }
     const freeDrive=!!(s.openWorld&&s.mode==='drive')
     const section=stageAt(s.d)
     const dest=Math.min(LENGTH,(section+1)*STAGE)
