@@ -50,8 +50,9 @@ function heights(originX,originZ,station){
     // Include overlap at both ends of a streamed 80 m run.
     for(let d=station-102;d<=station+102;d+=2){
       const row=[]
-      for(let j=0;j<14;j++){
-        const l=s*cuts[s===1?j:13-j]
+      for(let j=0;j<cuts.length;j++){
+        const index=s===1?j:cuts.length-1-j
+        const l=s*cuts[index]
         const p=groundPoint(d,l)
         p.x=p.x*scale-originX
         p.z=p.z*scale-originZ
