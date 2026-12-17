@@ -118,6 +118,8 @@ test('Free-roam steering physically turns the car left and right',()=>{
 test('The free-drive island has continuous land and sea boundaries on both sides',()=>{
   for(const distance of [1000,8217,14000,23000]){
     assert.ok(terrainHeight(distance,2500)>0,'the east side should remain land')
+    assert.ok(terrainHeight(distance,-260)>0,'the western shoreline should become driveable shortly beyond the narrow inlet')
+    assert.ok(terrainHeight(distance,-520)>0,'the western near-coast terrain should stay above sea level')
     assert.ok(terrainHeight(distance,-2500)>0,'the western outer island should remain land')
     assert.ok(terrainHeight(distance,7000)<0,'the east coast should meet the sea')
     assert.ok(terrainHeight(distance,-7000)<0,'the west coast should meet the sea')
