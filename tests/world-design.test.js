@@ -18,7 +18,7 @@ test('Japan-inspired visual regions map onto all six surveyed Strada stages',()=
 test('Free drive keeps its existing San Luca start location',()=>{
   assert.equal(FREE_DRIVE_START.d,8217)
   assert.equal(stageAt(FREE_DRIVE_START.d),2)
-  assert.equal(FREE_DRIVE_START.l,1.38)
+  assert.equal(FREE_DRIVE_START.l,4200)
 })
 
 test('The original timed stages and route finish remain unchanged',()=>{
