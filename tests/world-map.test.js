@@ -45,3 +45,22 @@ test('Free drive starts inside the city and can progress without triggering Stra
   assert.ok(s.d<CITY_WORLD.maxD)
   assert.equal(s.finished,false)
 })
+
+import {resolveCityCollision} from '../src/world-map.js'
+
+test('City buildings stop the car instead of letting it pass through',()=>{
+  const s={mapMode:true,mode:'drive',d:11760,l:-720,yaw:0,vel:22,sideVel:0,rot:0}
+  const before={d:s.d,l:s.l}
+  assert.equal(resolveCityCollision(s),true)
+  assert.ok(s.d!==before.d||s.l!==before.l)
+  assert.ok(s.vel===0||s.sideVel===0)
+})
+
+test('The open-world car is kept outside the water except at the harbour',()=>{
+  const s={mapMode:true,mode:'drive',d:12000,l:5100,yaw:0,vel:20,sideVel:3,rot:0}
+  resolveCityCollision(s)
+  assert.ok(cityTerrainHeight(s.d,s.l)>=-.66)
+  const dock={mapMode:true,mode:'drive',d:9150,l:-4800,yaw:0,vel:0,sideVel:0,rot:0}
+  resolveCityCollision(dock)
+  assert.equal(dock.l,-4800)
+})
