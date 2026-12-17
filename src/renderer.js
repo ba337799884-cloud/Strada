@@ -353,7 +353,7 @@ export class Renderer {
   updateCar(s,shutter=false){
     const {d,l,vel}=s
     const a=heading(d)+(s.yaw||0)
-    const offroad=!!(s.openWorld&&s.mode==='drive'&&Math.abs(l)>5.8)
+    const offroad=!!(s.openWorld&&s.mode==='drive'&&Math.abs(l)>5.25)
     if(offroad){
       this.car.position.copy(groundPoint(d,l,.009))
       const slope=(terrainHeight(d+1,l)-terrainHeight(d-1,l))*.5
