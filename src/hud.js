@@ -111,15 +111,16 @@ export class HUD{
     if(this.showTime&&now>this.showTime){$('now').classList.remove('in');this.showTime=0}
   }
   update(s,now,fps,performanceInfo=null){
-    const section=stageAt(s.d)
-    const dest=Math.min(LENGTH,(section+1)*STAGE)
+    const mapMode=!!(s.mapMode&&s.mode==='drive')
+    const section=mapMode?-1:stageAt(s.d)
+    const dest=mapMode?s.d:Math.min(LENGTH,(section+1)*STAGE)
     const v=s.kmh*(this.imperial?.621371:1)
     const racing=s.competing&&s.race
-    if(this.current!==section||this.mode!==s.mode){
-      this.current=section;this.mode=s.mode
-      text($('place'),sections[section].name)
-      text($('next'),sections[section+1]?.name||finishName)
-      $('timer').hidden=!(s.racing||racing)
+    if(this.current!==section||this.mode!==s.mode||this.mapMode!==mapMode){
+      this.current=section;this.mode=s.mode;this.mapMode=mapMode
+      text($('place'),mapMode?'Vesper Bay':sections[section].name)
+      text($('next'),mapMode?'City free drive':sections[section+1]?.name||finishName)
+      $('timer').hidden=mapMode||!(s.racing||racing)
       $('standing').hidden=!racing
       text($('discipline'),racing?'Road race':'Time trial')
       this.root.classList.toggle('inEvent',!!(racing||s.racing))
@@ -135,8 +136,14 @@ export class HUD{
       if(this.mapFrame.hidden!==onDash)this.mapFrame.hidden=onDash
       if(!this.compact&&!onDash)this.drawMap(s,dest)
       this.nextMap=now+48
-      text($('remain'),lengthLabel(dest-s.d,this.imperial))
-      $('progress').style.transform='scaleX('+clamp((s.d-section*STAGE)/STAGE,.01,1)+')'
+      if(mapMode){
+        text($('remain'),'FREE ROAM')
+        $('progress').parentElement.hidden=true
+      }else{
+        $('progress').parentElement.hidden=false
+        text($('remain'),lengthLabel(dest-s.d,this.imperial))
+        $('progress').style.transform='scaleX('+clamp((s.d-section*STAGE)/STAGE,.01,1)+')'
+      }
       if(!$('fps').hidden){
         text($('fpsValue'),fps>0?Math.round(fps)+' FPS':'— FPS')
         const detail=performanceInfo?[

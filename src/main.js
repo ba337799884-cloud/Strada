@@ -29,9 +29,9 @@ function settings(){
   const p={
     sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,openWorld:true,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
+    muted:false,track:0,rival:0,sfx:.8,music:.38,mapMode:false,openWorld:false,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
-  if(staging)return p
+  if(staging){p.mapMode=false;return p}
   let data
   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
   if(!data)return p
@@ -84,8 +84,13 @@ export class Strada {
     this.dirty=true
   }
   async prepare(){
+    if(!staging){
+      let stored=null
+      try{stored=JSON.parse(localStorage.getItem(saveKey))}catch{}
+      if(!stored||typeof stored.mapMode!=='boolean')this.prefs.mapMode=true
+    }
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
-    report(0,'Opening the route')
+    report(0,this.prefs.mapMode?'Opening Vesper Bay':'Opening the route')
     const game=this.game=new Renderer(canvas,v=>report(.54*v,v<.49?'Loading the landscape':'Preparing the road'))
     await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()}),this.trial.prepare(this.prefs.best,staging)])
     this.hud.chart.attach(game)
@@ -96,14 +101,14 @@ export class Strada {
     else this.applyDesign()
     this.applyPrefs()
     this.state.reset()
-    this.journey.begin(this.state)
+    if(!this.state.mapMode)this.journey.begin(this.state)
     report(.55,'Preparing the light')
     await Promise.all([sample,warmDevice(game,(v,stage)=>report(.55+.4*v,stage),this.prefs.camera===4)])
     report(.97,'Ready at Lago di Sera')
     game.draw(this.state,0,null,true)
     this.samples=1;this.dirty=false
     this.hud.update(this.state,performance.now(),0,this.performanceInfo())
-    report(1,'Ready at Lago di Sera')
+    report(1,this.prefs.mapMode?'Ready in Vesper Bay':'Ready at Lago di Sera')
     this.hud.root.hidden=staging&&!params.has('hud')
     if(staging)loader.hidden=true
     else{
@@ -117,7 +122,7 @@ export class Strada {
       if(staging)this.installStudio()
     }
     if(!staging)requestAnimationFrame(this.frame)
-    const checkpoint=()=>this.state.pair?this.duo.checkpoint():this.journey.checkpoint(this.state,true)
+    const checkpoint=()=>this.state.pair?this.duo.checkpoint():!this.state.mapMode&&this.journey.checkpoint(this.state,true)
     addEventListener('pagehide',checkpoint)
     addEventListener('resize',()=>{this.plan=null;this.quality();game.resize();this.invalidate()})
     document.addEventListener('fullscreenchange',()=>{
@@ -174,8 +179,10 @@ export class Strada {
   resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
   restart(distance=0,mode=this.state.mode){
     this.state.difficulty=this.prefs.difficulty
+    this.state.mapMode=!!this.prefs.mapMode&&mode==='drive'
+    this.state.openWorld=false
     this.state.reset(distance,mode)
-    this.journey.begin(this.state)
+    if(!this.state.mapMode)this.journey.begin(this.state)
     this.trial.start(this.state)
     this.sectors.result=null
     this.record=false
@@ -236,7 +243,8 @@ export class Strada {
   }
   applyPrefs(){
     const p=this.prefs,g=this.game,s=this.state
-    s.openWorld=!!p.openWorld&&s.mode==='drive'
+    s.mapMode=!!p.mapMode&&s.mode==='drive'
+    s.openWorld=false
     const light=s.pair&&this.duo.setup||p
     const style=['journey','afternoon','sunset'][light.sky]
     if(g.rig.style!==style||g.rig.weather!==light.weather)g.force=true
@@ -252,7 +260,7 @@ export class Strada {
     s.manual=p.gearbox===1
     if(!s.manual)s.request=0
     if(!s.competing)s.difficulty=p.difficulty
-    s.trafficEnabled=p.traffic&&!s.racing&&!s.competing&&!s.pair
+    s.trafficEnabled=p.traffic&&!s.racing&&!s.competing&&!s.pair&&!s.mapMode
     s.updateTraffic(0)
     this.trial.show(s,p.rival)
     this.audio.apply()
@@ -326,6 +334,7 @@ export class Strada {
     if(name==='pilot'){
       if(s.competing)this.hud.toast('Cruise is off during races')
       else if(s.racing)this.hud.toast('Cruise is off during time trials')
+      else if(s.mapMode)this.hud.toast('Cruise control is unavailable in Vesper Bay')
       else s.toggleCruise()
     }
     if(name==='camera'){
@@ -434,7 +443,7 @@ export class Strada {
         if(s.racing)this.trial.tick(s)
         if(s.wrecked&&s.wreckTime>wreckDuration)s.recover()
       }
-      this.journey.checkpoint(s)
+      if(!s.mapMode)this.journey.checkpoint(s)
       this.input.feedback.flush(now)
       if(s.racing&&!s.finished)this.trial.show(s,this.prefs.rival)
       const active=!!s.pair||s.wrecked||s.autopilot||Math.abs(s.vel)>.12||s.idle<1.6||(s.racing||s.competing)&&s.started
