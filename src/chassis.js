@@ -320,13 +320,18 @@ export function stepChassis(s,input,dt){
   s.sideVel=clamp(nextV,-39,39)
   s.rot=nextR
   const forward=s.vel*c-s.sideVel*sn,right=s.vel*sn+s.sideVel*c
-  s.lat=forward*sy+right*cy
+  // First rotate body velocity into the map's route-aligned frame. The
+  // yaw is the car's actual heading relative to the local terrain tangent.
+  const routeForward=forward*cy-right*sy
+  const routeRight=forward*sy+right*cy
+  s.lat=routeRight
   let nextHeading
   if(freeDrive){
-    // Convert ground velocity through the actual terrain basis. This stays
-    // stable on distant hills and when reversing direction away from the road.
-    const vx=forward*map.tangentX+right*map.normalX
-    const vz=forward*map.tangentZ+right*map.normalZ
+    // Convert the yaw-rotated ground velocity through the actual terrain
+    // basis. Omitting this yaw rotation makes the car travel straight while
+    // its steering and body heading change underneath it.
+    const vx=routeForward*map.tangentX+routeRight*map.normalX
+    const vz=routeForward*map.tangentZ+routeRight*map.normalZ
     const dRate=(vx*map.plz-map.plx*vz)/map.det
     const lRate=(map.pdx*vz-vx*map.pdz)/map.det
     s.d=clamp(s.d+dRate*dt,-FREE_WORLD_LIMIT.distance,LENGTH+FREE_WORLD_LIMIT.distance)
