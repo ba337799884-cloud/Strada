@@ -164,8 +164,12 @@ export function resetChassis(s){
 // banked curve changes this tangent even with both wheels pointed straight.
 export function stepChassis(s,input,dt){
   const cfg=setup[s.carId],car=lineup[s.carId]
-  const offroad=!!(s.openWorld&&s.mode==='drive'&&abs(s.l)>PAVE+1)
-  const auto=s.autopilot&&!offroad,tour=s.assist==='tour'&&!offroad
+  const freeDrive=!!(s.openWorld&&s.mode==='drive')
+  const offroad=freeDrive&&abs(s.l)>PAVE+1
+  // Free drive is manual: never feed route curvature or heading back into
+  // the steering rack, even while the car is still close to the asphalt.
+  const auto=s.autopilot&&!freeDrive&&!offroad
+  const tour=s.assist==='tour'&&!freeDrive&&!offroad
   const pilot=auto||tour
   const hand=s.wrecked?0:clamp(+input.hand||0,0,1)
   const turn=s.wrecked?0:clamp(+input.turn||0,-1,1)
@@ -212,11 +216,11 @@ export function stepChassis(s,input,dt){
   const inputMax=min(speed*.887*cfg.lock/cfg.wb,grip*(pilot?1.06:1.2)/max(3,speed))
   const preview=curve(s.d+u*(auto ? .138:.103))
   // Timed sectors deliberately leave most of each turn to the driver.
-  const feed=offroad?0:auto?1:s.racing?(tour ? .281:.143):(tour ? .889:.436)
+  const feed=freeDrive||offroad?0:auto?1:s.racing?(tour ? .281:.143):(tour ? .889:.436)
   const rFeed=preview*u*feed/max(.82,1-frameL*preview)
   const straighten=clamp(speed*.53,.06,pilot?3.92:2.89)
   const headingError=clamp(course,-.47,.47)
-  const aimAssist=reverse||offroad?0:(rFeed-straighten*headingError)
+  const aimAssist=reverse||offroad||freeDrive?0:(rFeed-straighten*headingError)
   const demand=(s.angle+s.alignment)*inputMax*dir+(1-.727*s.hand)*aimAssist
   const target=clamp(demand,-inputMax*1.215,inputMax*1.215)
   const low=1-smooth(3,10,speed)

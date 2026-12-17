@@ -327,6 +327,7 @@ export class Strada {
     if(name==='pilot'){
       if(s.competing)this.hud.toast('Cruise is off during races')
       else if(s.racing)this.hud.toast('Cruise is off during time trials')
+      else if(s.openWorld)this.hud.toast('Free drive is manual — you control the steering')
       else s.toggleCruise()
     }
     if(name==='camera'){
