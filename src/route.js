@@ -128,11 +128,11 @@ export function direction(d,target=new Vector3()){
 export const FREE_WORLD_LIMIT=Object.freeze({distance:1400,lateral:1540})
 export function sidePoint(d,l,h=0,target=new Vector3()){
   const a=heading(d)
-  const flatten=smooth(22,250,Math.abs(l))
+  const flatten=smooth(180,520,Math.abs(l))
   const across=mix(a,heading(0),flatten)
   return target.set(
     get(X,d)+l*Math.cos(across),
-    get(Y,d)+h+l*bank(d)*(1-flatten),
+    get(Y,d)+h+clamp(l,-32,32)*bank(d)*(1-flatten),
     get(Z,d)+l*Math.sin(across)
   )
 }
@@ -183,12 +183,12 @@ export function terrainHeight(d,l){
     // Keep a real sea channel beside the highway, then raise a second
     // wooded coastline beyond it so the negative side is explorable too.
     const x=-l-32
-    if(x>=134){
-      const inland=x-134
+    if(x>=650){
+      const inland=x-650
       const broad=noise(d*.0047,inland*.0034)
       const detail=noise(d*.019,inland*.024)
       const land=altitude(d)+9+Math.min(112,inland*.39)*(.68+.52*broad)+detail*5.4
-      return mix(-7,land,smooth(0,190,inland))
+      return mix(-7,land,smooth(0,220,inland))
     }
     const edge=terrainHeight(d,-32)
     if(edge<0)return -7
@@ -261,7 +261,11 @@ export function terrainHeight(d,l){
   }
   let final=mix(y,Math.min(-3,y-51),notch)
   if(l>25){
-    const p=sidePoint(d,l)
+    // Keep the surveyed ground elevations identical to the original road
+    // frame. Only the displayed terrain mesh uses the widened far-field frame.
+    const limited=clamp(l,-32,32)
+    const p=roadPoint(d,limited)
+    p.x+=l-limited
     const n=noise(p.x*.006,p.z*.006)
     const far=altitude(d)+10+Math.min(126,l*.433)*(.68+.56*n)+noise(d*.019,l*.052)*6
     final=mix(final,far,smooth(25,84,l))
