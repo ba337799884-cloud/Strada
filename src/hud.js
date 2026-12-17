@@ -142,9 +142,11 @@ export class HUD{
     if(this.showTime&&now>this.showTime){$('now').classList.remove('in');this.showTime=0}
   }
   update(s,now,fps,performanceInfo=null){
-    if(this.mapOpen&&now>=this.nextWorldMap){
+    if(this.mapOpen&&this.nextWorldMap===0){
       drawWorldMap(this.worldMapCanvas,s)
-      this.nextWorldMap=now+220
+      // The map pauses the drive, so the island survey only needs one draw
+      // per opening. Avoid repeatedly rebuilding thousands of road segments.
+      this.nextWorldMap=Infinity
     }
     const freeDrive=!!(s.openWorld&&s.mode==='drive')
     const section=stageAt(s.d)
