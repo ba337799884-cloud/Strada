@@ -1,4 +1,5 @@
 import {coastWidth} from './route.js'
+import {mapRoadBands,mapCrossings} from './island-roads.js'
 // Japan-inspired visual regions layered over the original surveyed Strada route.
 // These descriptors keep route geometry, landmark clearances and roadside placement intact.
 export const japanRegions=Object.freeze([
@@ -12,7 +13,6 @@ export const japanRegions=Object.freeze([
 
 
 // The road survey is shared with the terrain and vehicle physics.
-import {mapRoadBands,mapCrossings} from './island-roads.js'
 
 export const settlements=Object.freeze([
   Object.freeze({start:980,end:1520,offset:600,style:0}),
