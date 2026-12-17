@@ -53,7 +53,7 @@ function sampler(){
 export function scatter(index){
   const start=index*CHUNK,end=start+CHUNK
   const rng=random(index*359+7878),u=(a,b)=>a+(b-a)*rng()
-  const records=new Float32Array(3600*STRIDE)
+  const records=new Float32Array(4800*STRIDE)
   let n=0
   const sector=stageAt(start)
   const ground=sampler(),treeSites=[]

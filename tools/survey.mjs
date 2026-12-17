@@ -72,7 +72,7 @@ for(let d=0;d<=LENGTH;d+=CHUNK){
   add('GroveMs',performance.now()-t,d)
   assert(chunk.every(Number.isFinite))
   add('Placed',chunk.length/STRIDE,d)
-  assert(chunk.length<3600*STRIDE)
+  assert(chunk.length<4800*STRIDE)
   t=performance.now()
   const soil=world.get('soil',c)
   add('SoilMs',performance.now()-t,d)
