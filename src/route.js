@@ -195,7 +195,6 @@ export function terrainHeight(d,l){
     const wood=blend(d,forests,76)
     const broad=noise(d*.0082,62.59),bay=noise(d*.021,19.36)
     const span=clamp(7+Math.pow(edge,.863)*1.32+wood*18+broad*18+bay*9,13,142)
-    const x=-l-32
     const along=noise(d*.052,x*.039)+.47*noise(d*.119,x*.092)
     const f=(x+smooth(0,22,x)*(along*4.32+2.35*noise(d*.155,x*.182)))/span
     const rough=(3.47*along+7.82*broad+4.31*bay+2.64*noise(d*.029,x*.031))*smooth(0,13,x)
