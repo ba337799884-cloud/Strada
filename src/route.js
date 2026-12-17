@@ -1,4 +1,5 @@
 import {Vector3, MathUtils} from 'three'
+import {mapRoadBands,mapCrossings} from './island-roads.js'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
 export const TAU=Math.PI*2
@@ -306,14 +307,33 @@ export function islandRoadHeight(d,l){
   return Math.max(base,base+(2.55-base)*bridge)
 }
 export function driveableHeight(d,l){
-  const station=850+900*Math.round((d-850)/900)
-  const across=Math.abs(d-station)
-  if(station<850||station>23350||across>4.8)return terrainHeight(d,l)
-  const ground=terrainHeight(d,l),road=islandRoadHeight(d,l)
-  // Do not treat the submerged start of the ramp as a solid road. The
-  // crossing becomes driveable exactly where its mesh clears the water plane.
-  if(road< -6.27)return ground
-  return mix(ground,road,1-smooth(3.82,4.8,across))
+  const ground=terrainHeight(d,l)
+  let height=ground
+
+  // The longitudinal island roads are real raised surfaces, not only
+  // decorative asphalt. Keep the tyre contact height aligned with their mesh.
+  for(const road of mapRoadBands){
+    const across=Math.abs(l-road.l)
+    if(across>road.width+.25)continue
+    const blend=1-smooth(road.width-.22,road.width+.25,across)
+    height=Math.max(height,mix(ground,ground+.17,blend))
+  }
+
+  // Cross-island roads share the same raised deck profile, including the
+  // causeway over the west inlet. Water stays non-driveable beyond the deck.
+  let nearest=Infinity,station=0
+  for(const crossing of mapCrossings){
+    const delta=Math.abs(d-crossing)
+    if(delta<nearest){nearest=delta;station=crossing}
+  }
+  if(nearest<=4.8){
+    const road=islandRoadHeight(station,l)
+    if(road> -6.27){
+      const blend=1-smooth(3.82,4.8,nearest)
+      height=Math.max(height,mix(ground,road,blend))
+    }
+  }
+  return height
 }
 export function driveablePoint(d,l,h=0,target=new Vector3()){
   const p=sidePoint(d,l,0,target)
