@@ -8,10 +8,10 @@ import {setup,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V} from './contact.js'
 import {resetTraffic,updateTraffic,cruiseControls} from './traffic.js'
 import {scoreRace} from './race.js'
-import {CITY_WORLD,resolveCityCollision} from './world-map.js'
 
 const {abs,ceil,cos,exp,max,min,sin}=Math
 export const TICK=1/120
+export const FREE_DRIVE_START=Object.freeze({d:8217,l:1.38})
 const emptyInput={throttle:0,brake:0,turn:0,hand:0}
 
 // Reserve extra solver steps only when fast-moving hulls could touch.
@@ -68,13 +68,13 @@ export class Drive {
   }
   reset(distance=0,mode=this.mode){
     if(mode!=='pair')this.pair=null
-    const mapMode=!!this.mapMode&&mode==='drive'
-    const d=mapMode?clamp(distance||CITY_WORLD.startD,CITY_WORLD.minD+24,CITY_WORLD.maxD-24):mode==='race'?0:clamp(distance,0,LENGTH)
+    const freeDrive=!!this.openWorld&&mode==='drive'
+    const d=freeDrive?clamp(distance||FREE_DRIVE_START.d,0,LENGTH):mode==='race'?0:clamp(distance,0,LENGTH)
     this.hitHistory.clear()
     this.rails=new RailHistory()
-    Object.assign(this,{mode,mapMode,d,l:mapMode?CITY_WORLD.startL:1.38,time:0,idle:0,penalty:0,runTime:0,peak:0,
+    Object.assign(this,{mode,openWorld:freeDrive,d,l:freeDrive?FREE_DRIVE_START.l:1.38,time:0,idle:0,penalty:0,runTime:0,peak:0,
       started:false,finished:false,sector:stageAt(d),entry:d,passes:0,
-      sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:!mapMode&&d===0,prevHeading:mapMode?0:heading(d)})
+      sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:!freeDrive&&d===0,prevHeading:heading(d)})
     if(this.weather!=null)climate(this,this.weather,d)
     resetChassis(this)
     resetTraffic(this,d)
@@ -89,15 +89,17 @@ export class Drive {
   get competing(){return this.mode==='race'}
   recover(){
     if(this.finished)return
-    if(this.mapMode){
+    if(this.openWorld&&this.mode==='drive'){
       this.hitHistory.clear()
-      this.d=CITY_WORLD.startD
-      this.l=CITY_WORLD.startL
+      this.l=0
       this.yaw=this.sideVel=this.rot=this.vel=0
       this.autopilot=false
       this.passing=null
       this.nextPlan=0
+      this.cruiseLane=1.786
+      if(this.weather!=null)climate(this,this.weather,this.d)
       resetChassis(this)
+      this.updateTraffic(0)
       this.event('recover',{penalty:0})
       return
     }
@@ -134,7 +136,7 @@ export class Drive {
     this.event('recover',{penalty})
   }
   toggleCruise(){
-    if(this.mapMode||this.racing||this.competing||this.finished||this.wrecked)return false
+    if(this.racing||this.competing||this.finished||this.wrecked)return false
     this.autopilot=!this.autopilot
     this.passing=null
     this.nextPlan=0
@@ -251,7 +253,6 @@ export class Drive {
     for(let i=0;i<count;i++){
       const before=this.d
       stepChassis(this,control,h)
-      if(this.mapMode)resolveCityCollision(this)
       this.updateTraffic(h)
       for(const other of this.nearby){
         if(abs(other.d-this.d)>5.49)break
@@ -270,7 +271,7 @@ export class Drive {
     this.peak=max(this.peak,this.kmh)
     this.legPeak=max(this.legPeak,this.kmh)
     this.prevHeading=heading(this.d)
-    if(!this.mapMode&&!this.wrecked&&this.d>=min(LENGTH,(this.sector+1)*STAGE)){
+    if(!this.openWorld&&!this.wrecked&&this.d>=min(LENGTH,(this.sector+1)*STAGE)){
       const split=this.timing-this.lastGate
       this.sectorTimes.push(split)
       this.sectorPeaks.push(this.legPeak)

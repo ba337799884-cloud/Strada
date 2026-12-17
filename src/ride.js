@@ -106,10 +106,10 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
   const ride=s.ride,wheels=ride.wheels
   impactResponse(ride,cfg,dt)
   weightF=clamp(weightF+ride.frontShock,.172,.84)
-  const mapMode=!!(s.mapMode&&s.mode==='drive')
-  const bridge=mapMode?null:ranges(s.d,bridges,5)
+  const offroad=!!(s.openWorld&&s.mode==='drive'&&abs(s.l)>5.25)
+  const bridge=offroad?null:ranges(s.d,bridges,5)
   const wet=s.wetness*(1-.64*s.lamps)
-  const sampler=!mapMode&&wet>0&&typeof s.sampleWater==='function'?s.sampleWater:null
+  const sampler=!offroad&&wet>0&&typeof s.sampleWater==='function'?s.sampleWater:null
   const loss=.016+.073*smooth(7,47,speed)+.012*s.rain
   const filmDrag=min(.51,.000138*speed*speed)
   const join=1-exp(-dt*(19+speed*2.7)),shed=1-exp(-dt*(12+speed*1.35))
@@ -127,17 +127,17 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
     w.d=d
     w.l=l
     const lane=abs(l)
-    w.shoulder=mapMode?0:smooth(3.71,4.36,lane)
+    w.shoulder=offroad?0:smooth(3.71,4.36,lane)
     edge=max(edge,w.shoulder)
     // Continuous white edge and the short centre dashes. A 150 mm tread
     // footprint rounds the raised paint and its lower wet friction.
     const dash=abs(((d+5)%9+9)%9-4.5)
-    w.paint=mapMode?0:1-smooth(.019,.151,abs(lane-3.937))+
+    w.paint=offroad?0:1-smooth(.019,.151,abs(lane-3.937))+
       (1-smooth(.019,.151,lane))*(1-smooth(1.63,1.78,dash))
     const sample=sampler?sampler(l,d):0
     w.puddle=Number.isFinite(sample)?clamp(sample,0,1)*wet:0
     w.film=wet>0?mix(w.film,w.puddle,w.puddle>w.film?join:shed):0
-    w.stud=!mapMode&&lane>3.86?shoulderContact(previous,d,l,w):0
+    w.stud=!offroad&&lane>3.86?shoulderContact(previous,d,l,w):0
     // At speed a continuous pool can support part of the footprint. A
     // lightly loaded or deflating tyre clears it less readily. A damp
     // road without standing water never produces this extra loss.
@@ -146,8 +146,8 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
       const extra=7*(1-clamp(2*load/nominal,.43,1.73))+4*(1-w.pressure)
       w.skim=smooth(.34,.96,w.film)*smooth(skimStart[s.carId],64,speed+extra)
     }else w.skim=0
-    w.grip=1-.238*w.shoulder-.042*wet*w.paint-loss*w.film-.036*w.stud*wet-.202*w.skim
-    w.drag=filmDrag*w.film+.076*speed*w.shoulder+.176*w.skim
+    w.grip=(offroad?.82:1)-.238*w.shoulder-.042*wet*w.paint-loss*w.film-.036*w.stud*wet-.202*w.skim
+    w.drag=filmDrag*w.film+.076*speed*w.shoulder+.176*w.skim+(offroad?.12*speed:0)
 
     // A repeatable, spatial profile. Long settlement undulations are
     // shared by both tracks. Shorter roughness and gutter texture differ
