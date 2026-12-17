@@ -484,7 +484,7 @@ export class Menu {
     if(s.competing&&['trial','endTrial','endTrialNow'].includes(name))return
     if(!s.competing&&['endRace','endRaceNow','standings'].includes(name))return
     if(name==='raceNow'){app.restart(0,'race');return}
-    if(name==='endRaceNow'){app.restart(s.d,'drive');return}
+    if(name==='endRaceNow'){app.restart(p.mapMode?0:s.d,'drive');return}
     if(name.startsWith('car-')){
       const id=Number(name.slice(4))
       this.busy=true
@@ -523,7 +523,7 @@ export class Menu {
     }
     if(name==='trialNow'){app.restart(0,'trial');return}
     if(name==='freeNow'){app.restart(0,'drive');return}
-    if(name==='endTrialNow'){app.restart(s.mapMode?0:s.d,'drive');s.valid=false;s.penalty=0;return}
+    if(name==='endTrialNow'){app.restart(p.mapMode?0:s.d,'drive');s.valid=false;s.penalty=0;return}
     if(name==='restartNow'){app.restart();return}
     if(name==='bookmarkNow'){
       const d=app.journey.option(s)
