@@ -300,9 +300,9 @@ function makeRoads(materials){
     }
   }
   // A wide runway and taxiway connect the industrial terminal to the main grid.
-  appendRoadStrip(road,'D',3850,8100,10500,26)
-  appendRoadStrip(road,'L',9200,3600,4470,12)
-  appendRoadStrip(road,'L',9000,3000,4350,18)
+  appendRoadStrip(road,'D',-3600,7900,10300,26)
+  appendRoadStrip(road,'L',9200,-4200,-2750,12)
+  appendRoadStrip(road,'L',9000,-4050,-2850,18)
   const roadMesh=new T.Mesh(road.geometry(),materials.road)
   roadMesh.name='City asphalt / full street grid'
   roadMesh.frustumCulled=false;roadMesh.layers.set(0)
@@ -463,21 +463,22 @@ function addPrimitives(builder){
   }
   // Airport perimeter poles, dock bollards and low concrete barriers.
   for(let i=0;i<24;i++){
-    const d=9200+i*26,l=3650
+    const d=8100+i*26,l=-3900
     cylinder(l,cityTerrainHeight(d,l),-d,.18,1.2,[.31,.29,.25],8)
   }
   for(let i=0;i<32;i++){
-    const d=14400+i*17,l=-3950
+    const d=8700+i*17,l=-4250
     box(l,cityTerrainHeight(d,l),-d,1.1,.82,1.1,[.31,.28,.23])
   }
 }
 
 function makeDock(materials){
   const b=new GeometryBuilder(true)
-  const decks=[13920,14470,15020]
+  const decks=[8700,9150,9600]
+  const deckY=(d,l)=>Math.max(-2.12,cityTerrainHeight(d,l)+.2)
   for(const d of decks){
-    const y=-.82
-    const points=[worldPos(d,-4210,y),worldPos(d,-4920,y),worldPos(d+52,-4920,y),worldPos(d+52,-4210,y)]
+    const points=[worldPos(d,-4210,deckY(d,-4210)),worldPos(d,-4920,deckY(d,-4920)),
+      worldPos(d+52,-4920,deckY(d+52,-4920)),worldPos(d+52,-4210,deckY(d+52,-4210))]
     b.quad(points,[[0,0],[710,0],[710,52],[0,52]],[0,1,0],[.39,.37,.32])
   }
   // Two container cranes, built as merged concrete and steel geometry.
@@ -490,12 +491,12 @@ function makeDock(materials){
     b.quad([q0,p0,p3,q3],[[0,0],[1,0],[1,1],[0,1]],[-1,0,0],tint)
     b.quad([p1,q1,q2,p2],[[0,0],[1,0],[1,1],[0,1]],[1,0,0],tint)
   }
-  for(const d of [14010,14710]){
+  for(const d of [8880,9450]){
     const tint=[.31,.34,.35]
-    box(-4510,cityTerrainHeight(d,-4510),d,2.8,23,3.2,tint)
-    box(-4800,cityTerrainHeight(d,-4800),d,2.8,23,3.2,tint)
-    box(-4655,cityTerrainHeight(d,-4655)+22,d,300,2.4,2.6,[.43,.39,.31])
-    box(-4500,cityTerrainHeight(d,-4500)+4,d,1.8,18,2.3,[.36,.38,.39])
+    box(-4510,deckY(d,-4510),d,2.8,23,3.2,tint)
+    box(-4800,deckY(d,-4800),d,2.8,23,3.2,tint)
+    box(-4655,deckY(d,-4655)+22,d,300,2.4,2.6,[.43,.39,.31])
+    box(-4500,deckY(d,-4500)+4,d,1.8,18,2.3,[.36,.38,.39])
   }
   const mesh=new T.Mesh(b.geometry(),materials.hard)
   mesh.name='Vesper Bay / container docks and cranes'
