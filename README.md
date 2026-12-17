@@ -4,13 +4,13 @@
 
 [![Verona Corsa 6S driving through the forest in Strada](media/Strada.png)](https://strada-passo-sera.lexn8.chatgpt.site/)
 
-Explore the 24 km mountain landscape from Lago di Sera to the lighthouse at Punta Stella. Free roam lets you leave the asphalt and drive through the inland hills and expanded forest while the original villages, island fortress, boatyard, bridges, observatory and lighthouse remain in place. You can also run a timed point-to-point drive with a ghost or race five other cars. The solo game runs locally in the browser. The AI drivers use the same driving simulation. The online edition also has an invitation-only [private drive](#private-drive) for two people.
+Strada includes its original 24 km Passo Sera mountain route and a separate, original GTA-style city world called Vesper Bay. The city is built with Strada's Three.js renderer, lighting, asphalt and concrete shaders, detailed house meshes, glass-building materials, reflections and high-detail tree geometry. It includes a downtown skyline, residential districts, a connected street grid, a highway, an airport area, docks, parks, coastal water and surrounding hills. The original mountain route remains available for time trials and races. The solo game runs locally in the browser. The AI drivers use the same driving simulation. The online edition also has an invitation-only [private drive](#private-drive) for two people.
 
 ## First drive
 
 Open the link above or double-click `play/Strada.html` in the offline edition. A current desktop browser with WebGL 2, graphics acceleration and gzip decompression is recommended. The first launch loads the landscape and compiles shaders. The gallery of nine in-game photographs closes as soon as the first frame is ready.
 
-Press **W** to set off. Free roam is enabled by default during ordinary driving. Press **Esc** and use **Open world** in the pause menu to switch between free roam and road-only driving. Browser audio starts with an input. The same menu contains **Change car**, **Route**, **Photo mode**, **Controls**, **Settings**, **Road race** and **Time trial**. Race and trial rules limit some actions after launch.
+Press **W** to set off in Vesper Bay. Press **Esc** and use **Vesper Bay · City / Strada · Mountain route** to switch worlds. The city starts away from the mountain highway and uses a separate bounded world coordinate system. Browser audio starts with an input. The same menu contains **Change car**, **Photo mode**, **Controls**, **Settings**, **Road race** and **Time trial**. Races and time trials use the original Passo Sera route.
 
 Road races now offer **Club**, **Pro** and **Expert** difficulty. Expert rivals react sooner and aim for a higher pace, so it is the toughest of the three settings.
 
@@ -72,9 +72,11 @@ Paint, wheels and trim are saved per car. New profiles start in mph. Use **Setti
 
 The route menu lets you revisit locations. A clean time trial starts at the beginning. Hits and recovery cost time. In free drive, press **R** or tap the repair warning to recover. Each tyre has its own pressure, tread heat, abrasion and fatigue. A wheel-arch strike can rupture a tyre immediately. A smaller cut can start a leak and eventually tear the sidewall under load. A damaged tyre changes rolling resistance, grip and steering. The warning shows which wheel failed. Body panels, lights, glass and barriers react to contact. Damage is an approximation for real-time play.
 
-### Open world
+### Open worlds
 
-Ordinary free drive starts with Open world enabled. The car can leave the asphalt, follow the generated hillside surface and explore the inland tree belts across the length of the route. The original village buildings, island fortress, San Luca boatyard, bridges, tunnels, cable cars, observatory and Punta Stella lighthouse are retained. The lake remains the natural shoreline. Road races, time trials and private drives continue to use the original road rules. Use **Pause → Open world** to turn free roam off or back on.
+**Vesper Bay · City** is the default free-drive world: a separate 9.6 km by 10.4 km city-and-countryside map. The car drives on the city terrain and street grid rather than the original mountain-road coordinate system, so leaving one street does not send the car outside a roadside corridor. Use **Pause → Strada · Mountain route** to return to Passo Sera.
+
+The city is an original GTA-style environment, not a copy of Los Santos or the proprietary Grand Theft Auto V map. The linked Grand-V repository is archived and does not include the game's map or game data; this project uses Strada's own renderers and models to create a new world instead.
 
 ### Performance
 
