@@ -180,7 +180,7 @@ function waterMaterial(u){
     varying vec3 P,N;
     void main(){
       vec3 v=safeNorm(cameraPosition-P);
-      vec2 wave=texture2D(fields,P.xz*.006+clock*.001).rg-.5;
+      vec2 wave=texture2D(fields,P.xz*.006+vec2(clock*.001)).rg-.5;
       vec3 n=safeNorm(N+vec3(wave.x*.13,0.,wave.y*.13));
       vec3 R=reflect(-v,n);
       vec3 sky=passId>1.5?mist:textureCube(probe,R).rgb;
@@ -441,11 +441,21 @@ function addPrimitives(builder){
     builder.quad([f,a,e,k],[[0,0],[1,0],[1,1],[0,1]],[-1,0,0],color)
     builder.quad([b,g,j,c],[[0,0],[1,0],[1,1],[0,1]],[1,0,0],color)
   }
-  // Repeated street furniture is merged into one mesh to keep draw calls low.
-  for(let d=7600;d<16600;d+=112)for(let l=-4300;l<=4300;l+=112){
-    const y=cityTerrainHeight(d,l)
-    cylinder(l,y,-d,.105,6.7,[.105,.116,.125],8)
-    box(l,y+6.42,-d,.68,.21,.68,[.18,.19,.18])
+  // Streetlights follow the actual street grid, not an artificial city-wide lattice.
+  for(const road of cityRoadLayout()){
+    if(road.axis==='D'){
+      for(let d=CITY_WORLD.minD+40;d<CITY_WORLD.maxD;d+=188)for(const side of [-1,1]){
+        const l=road.at+side*11.1,y=cityTerrainHeight(d,l)
+        cylinder(l,y,-d,.105,6.7,[.105,.116,.125],8)
+        box(l,y+6.42,-d,.68,.21,.68,[.18,.19,.18])
+      }
+    }else{
+      for(let l=CITY_WORLD.minL+40;l<CITY_WORLD.maxL;l+=188)for(const side of [-1,1]){
+        const d=road.at+side*11.1,y=cityTerrainHeight(d,l)
+        cylinder(l,y,-d,.105,6.7,[.105,.116,.125],8)
+        box(l,y+6.42,-d,.68,.21,.68,[.18,.19,.18])
+      }
+    }
   }
   // Airport perimeter poles, dock bollards and low concrete barriers.
   for(let i=0;i<24;i++){
@@ -491,8 +501,8 @@ function makeWater(u){
 }
 
 export class WorldMap{
-  constructor(u,materials,villages){
-    this.u=u;this.materials=materials;this.villages=villages
+  constructor(u,materials,villages,habitat=null){
+    this.u=u;this.materials=materials;this.villages=villages;this.habitat=habitat
     this.root=new T.Group()
     this.root.name='Vesper Bay / open-world city'
     this.depthMaterial=new T.MeshDepthMaterial({side:T.DoubleSide})
@@ -519,7 +529,7 @@ export class WorldMap{
     return this
   }
   async buildTrees(){
-    const geometries=await habitatData()
+    const geometries=this.habitat||await habitatData()
     this.treeMaterials=plantMaterials(this.u)
     const counts=[0,0,0,0,0]
     const entries=counts.map(()=>[])
