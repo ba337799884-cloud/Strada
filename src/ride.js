@@ -2,7 +2,7 @@ import {nearestJoint} from './bays.js'
 import {newCasing,stepCasing} from './casing.js'
 import {shoulderContact} from './road-detail.js'
 import {resetRotors,resetWing} from './thermals.js'
-import {bridges,clamp,mix,noise,ranges,smooth} from './route.js'
+import {bridges,clamp,driveableHeight,mix,noise,ranges,smooth} from './route.js'
 
 const {abs,exp,max,min}=Math
 // Nominal speed at which a *deep* film starts to lift an unloaded tread.
@@ -157,7 +157,12 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
     const broad=noise(d*.122+73,l*.19)*.0053
     const grain=noise(d*.437,l*.59-123)*.00235
     const fine=noise(d*1.18+13,l*1.263)*(.0011+w.shoulder*.014)*filter
-    w.relief=move*((broad+grain+fine)*(1-.491*deck)+.00093*w.paint-
+    // In free roam, each tyre follows the same sampled ground/deck height
+    // used to place the rendered terrain and secondary roads. Keep this
+    // geometric offset even at zero speed; only the small surface texture
+    // response should fade with wheel motion.
+    const terrainRelief=offroad?driveableHeight(d,l)-driveableHeight(s.d,s.l):0
+    w.relief=terrainRelief+move*((broad+grain+fine)*(1-.491*deck)+.00093*w.paint-
       .0063*w.joint-.0012*w.shoulder+.0082*w.stud*(.44+.56*filter))
     // A pinched sidewall increases drag and loses grip before deflation.
     // Its flat spot returns once per wheel revolution, including in reverse.
