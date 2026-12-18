@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {Drive,FREE_DRIVE_START} from '../src/drive.js'
 import {roadWidth,barrierContact} from '../src/contact.js'
 import {groundPoint,sidePoint,terrainHeight,driveableHeight,LENGTH,worldFrame,FREE_WORLD_LIMIT} from '../src/route.js'
+import {setup} from '../src/chassis.js'
+import {sampleRide} from '../src/ride.js'
 
 function atBarrier(openWorld,mode='drive'){
   const s=new Drive()
@@ -184,6 +186,25 @@ test('The free-drive island has continuous land and sea boundaries on both sides
 
 
 
+
+test('Every off-road tyre follows the sampled grass or secondary-road height',()=>{
+  const s=new Drive()
+  s.openWorld=true
+  s.trafficEnabled=false
+  s.reset(FREE_DRIVE_START.d,'drive')
+  s.l=600
+  const center=driveableHeight(s.d,s.l)
+  sampleRide(s,setup[s.carId],1/120,20,1,0,.5,9.81)
+  const offsets=[]
+  for(const w of s.ride.wheels){
+    const expected=driveableHeight(w.d,w.l)-center
+    assert.ok(Math.abs(w.relief-expected)<.04,
+      `wheel at d=${w.d.toFixed(2)}, l=${w.l.toFixed(2)} should follow ground by ${expected}, got ${w.relief}`)
+    offsets.push(w.relief)
+  }
+  assert.ok(Math.max(...offsets)-Math.min(...offsets)>.01,
+    'left/right and front/rear tyres should follow uneven terrain independently')
+})
 
 test('Cars can steer across the surveyed off-road terrain without losing the ground frame',()=>{
   for(const lateral of [80,600,1800,4200]){
