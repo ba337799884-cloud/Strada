@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const port = 4173;
@@ -53,8 +52,6 @@ try {
   const region = await page.locator("#region-status").innerText();
   if (!region.includes("ALPINE PASS")) throw new Error("Region navigation did not update the status.");
 
-  await mkdir("artifacts", { recursive: true });
-  await page.screenshot({ path: "artifacts/world-map-smoke.png" });
   if (pageErrors.length) throw new Error("Browser errors: " + pageErrors.join(" | "));
   await browser.close();
   console.log("World map browser smoke passed:", JSON.stringify(world));
