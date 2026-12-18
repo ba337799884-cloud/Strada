@@ -187,6 +187,24 @@ test('The free-drive island has continuous land and sea boundaries on both sides
 
 
 
+test('A car straddling the road edge samples grass height on the outside tyres',()=>{
+  const s=new Drive()
+  s.openWorld=true
+  s.trafficEnabled=false
+  s.reset(FREE_DRIVE_START.d,'drive')
+  s.l=4.5
+  assert.ok(Math.abs(s.l)<5.25,'the chassis centre is still in the road-edge transition')
+  sampleRide(s,setup[s.carId],1/120,20,1,0,.5,9.81)
+  const outside=s.ride.wheels.filter(w=>Math.abs(w.l)>4.43)
+  const inside=s.ride.wheels.filter(w=>Math.abs(w.l)<=4.43)
+  assert.ok(outside.length>0&&inside.length>0,'the car should have tyres on both surfaces')
+  for(const w of outside){
+    const expected=driveableHeight(w.d,w.l)-driveableHeight(s.d,s.l)
+    assert.ok(Math.abs(w.relief-expected)<.04,
+      `outside tyre at l=${w.l.toFixed(2)} should follow grass height`)
+  }
+})
+
 test('Every off-road tyre follows the sampled grass or secondary-road height',()=>{
   const s=new Drive()
   s.openWorld=true
