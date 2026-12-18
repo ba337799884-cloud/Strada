@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101b1d" />
+  <link rel="stylesheet" href="./style.css" />
+  <title>STRADA — World Explorer</title>
+</head>
+<body>
+  <div id="world"></div>
+  <div class="vignette"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="eyebrow">STRADA / PASSO SERA</div>
+      <h1>WORLD EXPLORER</h1>
+      <p>THE COMPLETE 3D LANDSCAPE · 24 KM WORLD</p>
+    </div>
+    <div class="top-actions">
+      <div class="status"><span class="status-dot"></span> WORLD VIEW · NO VEHICLES</div>
+      <button id="fullscreen" class="icon-button" aria-label="Toggle fullscreen" title="Fullscreen">⛶</button>
+    </div>
+  </header>
+  <aside class="region-panel">
+    <div class="panel-label">EXPLORE REGIONS</div>
+    <div id="regions" class="region-list"></div>
+    <button id="reset-view" class="reset-button">↗ &nbsp; SHOW ENTIRE WORLD</button>
+  </aside>
+  <div class="bottom-bar">
+    <div class="legend">
+      <span><i class="legend-dot forest"></i> FORESTS</span>
+      <span><i class="legend-dot town"></i> SETTLEMENTS</span>
+      <span><i class="legend-dot road"></i> ROAD NETWORK</span>
+      <span><i class="legend-dot snow"></i> ALPINE PEAKS</span>
+    </div>
+    <div class="camera-help">DRAG ROTATE <b>·</b> RIGHT-DRAG PAN <b>·</b> SCROLL ZOOM</div>
+  </div>
+  <div id="loading" class="loading">
+    <div class="loader-card">
+      <div class="loader-brand">STRADA</div>
+      <div class="loader-sub">BUILDING THE WORLD</div>
+      <div class="progress-track"><div id="progress" class="progress-fill"></div></div>
+      <div id="loading-label" class="loading-label">Preparing terrain survey…</div>
+    </div>
+  </div>
+  <div id="error" class="error" hidden></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

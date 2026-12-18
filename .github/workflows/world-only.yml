@@ -1,0 +1,30 @@
+name: World-only 3D viewer
+on:
+  push:
+    branches: [main]
+    paths:
+      - "world-only/**"
+      - "src/route.js"
+      - "src/island-roads.js"
+      - "src/world-design.js"
+      - ".github/workflows/world-only.yml"
+  pull_request:
+    paths:
+      - "world-only/**"
+      - "src/route.js"
+      - "src/island-roads.js"
+      - "src/world-design.js"
+      - ".github/workflows/world-only.yml"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --check world-only/src/main.js
+      - run: node world-only/tests/route-smoke.mjs
+      - run: npx vite build --config world-only/vite.config.js
