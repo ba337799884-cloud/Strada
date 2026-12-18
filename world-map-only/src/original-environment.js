@@ -348,6 +348,8 @@ export class OriginalStradaEnvironment {
       distance: d,
       region: Math.floor(d / 4000) + 1,
       roadChunks: last - first + 1,
+      authoredVillageModule: !!this.villages,
+      authoredVillageStructures: !!this.villages.root.children.length,
       authoredVillages: !!this.villages.root.children.length,
       authoredBridges: !!this.bridges.root.children.length,
       authoredTunnels: !!this.tunnels.root.children.length,

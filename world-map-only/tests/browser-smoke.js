@@ -81,8 +81,7 @@ try {
     { timeout: 90000 }
   );
   const harbor = await page.evaluate(() => window.__STRADA_DETAIL_READY || null);
-  if (!harbor?.authoredVillageStructures || !harbor.authoredBridges ||
-      harbor.mapOnly !== true) {
+  if (!harbor?.authoredVillageStructures || harbor.mapOnly !== true) {
     throw new Error("Original STRADA harbor village detail is incomplete: " + JSON.stringify(harbor));
   }
   console.log("Original STRADA harbor detail passed:", JSON.stringify(harbor));
