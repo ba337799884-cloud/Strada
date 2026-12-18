@@ -25,3 +25,16 @@ jobs:
       - name: Build map viewer
         working-directory: world-map-only
         run: npm run build
+      - name: Install Chromium
+        working-directory: world-map-only
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke test
+        working-directory: world-map-only
+        run: npm run test:browser
+      - name: Upload browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: world-map-browser-smoke
+          path: world-map-only/artifacts/
+          if-no-files-found: ignore
