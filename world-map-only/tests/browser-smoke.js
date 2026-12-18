@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 
 const port = 4173;
-const origin = `http://127.0.0.1:${port}`;
+const origin = "http://127.0.0.1:" + port;
 const server = spawn(
   process.execPath,
   ["./node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
@@ -47,22 +47,36 @@ try {
     { timeout: 120000 }
   );
   console.log("Island loading overlay cleared.");
+
   const world = await page.evaluate(() => window.__STRADA_WORLD_READY || null);
   if (!world) throw new Error("World-ready signal was not created.");
   if (world.routeLength !== 24000 || world.roadBands !== 10 || world.crossings !== 26) {
     throw new Error("World metadata is incomplete: " + JSON.stringify(world));
   }
 
-  console.log("World metadata:", JSON.stringify(world));
+  console.log("World overview metadata:", JSON.stringify(world));
   await page.locator('[data-d="16500"]').click();
   const region = await page.locator("#region-status").innerText();
   if (!region.includes("ALPINE PASS")) throw new Error("Region navigation did not update the status.");
   console.log("Region jump passed:", region);
 
+  await page.waitForFunction(
+    () => window.__STRADA_DETAIL_READY?.modelsLoaded === true,
+    null,
+    { timeout: 180000 }
+  );
+  const detail = await page.evaluate(() => window.__STRADA_DETAIL_READY || null);
+  if (!detail || !detail.authoredVillages || !detail.authoredBridges ||
+      !detail.authoredTunnels || detail.originalVegetation < 20 ||
+      detail.roadChunks < 10 || detail.mapOnly !== true) {
+    throw new Error("Original STRADA region detail is incomplete: " + JSON.stringify(detail));
+  }
+  console.log("Original STRADA region detail passed:", JSON.stringify(detail));
+
   if (pageErrors.length) throw new Error("Browser errors: " + pageErrors.join(" | "));
   await browser.close();
   browser = null;
-  console.log("World map browser smoke passed:", JSON.stringify(world));
+  console.log("World map browser smoke passed:", JSON.stringify({ world, detail }));
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");

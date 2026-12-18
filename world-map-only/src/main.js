@@ -5,6 +5,7 @@ import {
   islandRoadHeight
 } from "./strada-route.js";
 import { mapRoadBands, mapCrossings } from "./island-roads.js";
+import { OriginalStradaEnvironment } from "./original-environment.js";
 
 const canvas = document.querySelector("#world");
 const loading = document.querySelector("#loading");
@@ -27,6 +28,18 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 const scene = new THREE.Scene();
 scene.background = makeSkyTexture();
 scene.fog = new THREE.FogExp2(0xa9bdc4, 0.000018);
+
+const proceduralRoads = new THREE.Group();
+proceduralRoads.name = "Overview road network";
+const proceduralNature = new THREE.Group();
+proceduralNature.name = "Overview forests and meadows";
+const proceduralDetails = new THREE.Group();
+proceduralDetails.name = "Overview settlement and landmark silhouettes";
+const proceduralWater = new THREE.Group();
+proceduralWater.name = "Overview ocean";
+scene.add(proceduralRoads, proceduralNature, proceduralDetails, proceduralWater);
+
+let originalEnvironment = null;
 
 const camera = new THREE.PerspectiveCamera(
   50,
@@ -185,7 +198,7 @@ function addWater() {
   const water = new THREE.Mesh(geometry, material);
   water.position.set(mapCenter.x, -8.05, mapCenter.z);
   water.name = "Surrounding ocean";
-  scene.add(water);
+  proceduralWater.add(water);
 }
 
 function addStrip(rows, material, name) {
@@ -211,7 +224,7 @@ function addStrip(rows, material, name) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
   mesh.frustumCulled = true;
-  scene.add(mesh);
+  proceduralRoads.add(mesh);
   return mesh;
 }
 
@@ -238,7 +251,7 @@ function addMainRoad() {
     new THREE.LineBasicMaterial({ color: 0xe5d5a3, transparent: true, opacity: 0.86 })
   );
   centreLine.name = "Main route centre markings";
-  scene.add(centreLine);
+  proceduralRoads.add(centreLine);
 }
 
 function addIslandRoads() {
@@ -349,7 +362,7 @@ function addTreeInstances(records, crownGeometry, foliageColor) {
   crowns.name = "Forest canopy";
   trunks.frustumCulled = true;
   crowns.frustumCulled = true;
-  scene.add(trunks, crowns);
+  proceduralNature.add(trunks, crowns);
 }
 
 const treeGeometries = makeTreeGeometries();
@@ -468,7 +481,7 @@ function addMeadows() {
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.name = "Roadside grass and meadow";
-  scene.add(mesh);
+  proceduralNature.add(mesh);
 }
 
 function addRocks() {
@@ -509,7 +522,7 @@ function addRocks() {
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.name = "Alpine rock fields";
-  scene.add(mesh);
+  proceduralNature.add(mesh);
 }
 
 function addSettlements() {
@@ -547,13 +560,13 @@ function addSettlements() {
       body.scale.set(width, height, depth);
       body.rotation.y = yawHouse;
       body.castShadow = false;
-      scene.add(body);
+      proceduralDetails.add(body);
 
       const roof = new THREE.Mesh(roofGeometry, roofMaterials[(townIndex + i) % roofMaterials.length]);
       roof.position.set(p.x, h + height + 2.9, p.z);
       roof.scale.set(width * 0.79, 5.8, depth * 0.79);
       roof.rotation.y = yawHouse + Math.PI / 4;
-      scene.add(roof);
+      proceduralDetails.add(roof);
       placed++;
     }
   });
@@ -576,7 +589,7 @@ function addBridgePiers() {
         );
         pier.position.set(road.x, ground + height * 0.5, road.z);
         pier.rotation.y = heading(d);
-        scene.add(pier);
+        proceduralDetails.add(pier);
       }
     }
   }
@@ -590,12 +603,12 @@ function addTunnelPortals() {
     const portal = new THREE.Mesh(new THREE.BoxGeometry(9.7, 10.5, 1.6), dark);
     portal.position.set(p.x, p.y + 4.8, p.z - Math.cos(heading(start)) * 0.75);
     portal.rotation.y = heading(start);
-    scene.add(portal);
+    proceduralDetails.add(portal);
 
     const arch = new THREE.Mesh(new THREE.TorusGeometry(4.8, 0.62, 8, 24, Math.PI), stone);
     arch.position.set(p.x, p.y + 5.1, p.z);
     arch.rotation.y = heading(start);
-    scene.add(arch);
+    proceduralDetails.add(arch);
   }
 }
 
@@ -608,24 +621,65 @@ function addLighthouse() {
     new THREE.MeshStandardMaterial({ color: 0xd7d1bd, roughness: 0.9 })
   );
   tower.position.set(p.x, base + 15.5, p.z);
-  scene.add(tower);
+  proceduralDetails.add(tower);
 
   const roof = new THREE.Mesh(
     new THREE.ConeGeometry(4.6, 4.5, 8),
     new THREE.MeshStandardMaterial({ color: 0x8c4c3f, roughness: 0.8 })
   );
   roof.position.set(p.x, base + 33, p.z);
-  scene.add(roof);
+  proceduralDetails.add(roof);
 
   const beacon = new THREE.PointLight(0xffdc9a, 2.2, 420, 2);
   beacon.position.set(p.x, base + 30, p.z);
-  scene.add(beacon);
+  proceduralDetails.add(beacon);
 }
 
 function updateOrbitCamera() {
   const offset = new THREE.Vector3().setFromSpherical(spherical);
   camera.position.copy(target).add(offset);
   camera.lookAt(target);
+}
+
+async function activateOriginalRegion(distance, name) {
+  try {
+    if (!originalEnvironment) {
+      originalEnvironment = new OriginalStradaEnvironment({
+        scene,
+        renderer,
+        camera,
+        onProgress: (_value, label) => {
+          if (label) regionStatus.textContent =
+            (name || "REGION").toUpperCase() + " · " + label.toUpperCase();
+        }
+      });
+    }
+    const detail = await originalEnvironment.focus(distance, 0);
+    proceduralRoads.visible = false;
+    proceduralNature.visible = false;
+    proceduralDetails.visible = false;
+    proceduralWater.visible = false;
+    regionStatus.textContent = (name || "REGION").toUpperCase() + " · ORIGINAL STRADA WORLD";
+    window.__STRADA_DETAIL_READY = {
+      ...detail,
+      regionName: name || "Region",
+      modelsLoaded: true,
+      mapOnly: true
+    };
+    window.dispatchEvent(new CustomEvent("strada-detail-ready", {
+      detail: window.__STRADA_DETAIL_READY
+    }));
+    notify("Original STRADA scenery loaded");
+  } catch (error) {
+    console.error("Original STRADA detail failed to load", error);
+    originalEnvironment?.showOverview();
+    proceduralRoads.visible = true;
+    proceduralNature.visible = true;
+    proceduralDetails.visible = true;
+    proceduralWater.visible = true;
+    regionStatus.textContent = (name || "REGION").toUpperCase() + " · PROCEDURAL VIEW";
+    notify("Original scenery could not load: " + (error?.message || "check console"));
+  }
 }
 
 function setLoading(message) {
@@ -649,8 +703,9 @@ function jumpToRegion(distance, name) {
   target.set(p.x, p.y + 95, p.z);
   spherical.set(d > 13000 && d < 19000 ? 6200 : 4800, 0.82, 0.4);
   updateOrbitCamera();
-  regionStatus.textContent = (name || "REGION").toUpperCase() + " · LOCAL VIEW";
-  notify("Viewing " + (name || "region"));
+  regionStatus.textContent = (name || "REGION").toUpperCase() + " · LOADING WORLD DETAIL";
+  notify("Opening " + (name || "region"));
+  void activateOriginalRegion(d, name);
 }
 
 function setOverview() {
@@ -661,6 +716,11 @@ function setOverview() {
   target.set(mapCenter.x, 85, mapCenter.z);
   spherical.set(28500, 0.96, 0.30);
   updateOrbitCamera();
+  originalEnvironment?.showOverview();
+  proceduralRoads.visible = true;
+  proceduralNature.visible = true;
+  proceduralDetails.visible = true;
+  proceduralWater.visible = true;
   regionStatus.textContent = "FULL ISLAND OVERVIEW";
 }
 
@@ -841,6 +901,7 @@ function animate(now) {
   const delta = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
   lastFrame = now;
   updateFlight(delta);
+  originalEnvironment?.updateFrame(now * 0.001, camera);
   renderer.render(scene, camera);
 }
 
