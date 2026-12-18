@@ -1,9 +1,5 @@
 name: World Map Only
 on:
-  push:
-    paths:
-      - "world-map-only/**"
-      - ".github/workflows/world-map-only.yml"
   pull_request:
     paths:
       - "world-map-only/**"
@@ -31,10 +27,3 @@ jobs:
       - name: Browser smoke test
         working-directory: world-map-only
         run: npm run test:browser
-      - name: Upload browser screenshot
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: world-map-browser-smoke
-          path: world-map-only/artifacts/
-          if-no-files-found: ignore
