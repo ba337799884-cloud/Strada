@@ -368,6 +368,20 @@ export class Renderer {
     }else{
       this.car.position.copy(roadPoint(d,l,-.00117*l*l+.009))
       this.car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
+      // Blend the chassis onto the sampled terrain before the centre crosses
+      // the road-edge threshold. Tyres already sample the verge independently;
+      // this keeps the body from hanging above or cutting into the grass.
+      if(freeDrive){
+        const edge=smooth(4.05,5.25,Math.abs(l))
+        if(edge>0){
+          const terrain=driveablePoint(d,l,.009)
+          const slope=(driveableHeight(d+1,l)-driveableHeight(d-1,l))*.5/(frame?.scale||1)
+          const incline=(driveableHeight(d,l+1)-driveableHeight(d,l-1))*.5/(frame?.lateralScale||1)
+          this.car.position.y=mix(this.car.position.y,terrain.y,edge)
+          this.car.rotation.x=mix(this.car.rotation.x,Math.atan(slope),edge)
+          this.car.rotation.z=mix(this.car.rotation.z,Math.atan(incline),edge)
+        }
+      }
     }
     const brake=s.brakeLight??s.brake??0,light=Math.max(this.u.under.value,s.lamps||0,this.u.dusk.value*.62,this.u.rainCloud.value*.895)
     this.car.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)

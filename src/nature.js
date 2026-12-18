@@ -101,11 +101,11 @@ export class Nature {
     this.root.name='Passo | road forest'
     this.landscape=landscape
     Object.assign(this,plantMaterials(u))
-    for(let i=11;i<=17;i++)geos.push(growth(i))
+    for(let i=11;i<=17;i++)geos.push(i===12?meadowGeometry():growth(i))
     geos.push(...geos.slice(0,5).map(crownMesh),meadowGeometry())
     this.meadow=meadowMaterial(u)
     this.sets=geos.map((geo,id)=>{
-      const m=new T.InstancedMesh(geo,id===23?this.meadow:id>=5&&id<=10?this.rock:this.mat,id===23?640:id<5?162:id<11?932:id<17?2260:id===17?9670:320)
+      const m=new T.InstancedMesh(geo,id===12||id===23?this.meadow:id>=5&&id<=10?this.rock:this.mat,id===23?640:id<5?162:id<11?932:id<17?2260:id===17?9670:320)
       m.count=0;m.frustumCulled=false
       m.instanceMatrix.setUsage(T.DynamicDrawUsage)
       m.setColorAt(0,new T.Color(1,1,1))
