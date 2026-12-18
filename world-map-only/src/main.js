@@ -698,7 +698,9 @@ function jumpToRegion(distance, name) {
     repositionAfterUnlock = true;
     document.exitPointerLock();
   }
-  const d = clamp(distance, 0, LENGTH);
+  const requested = clamp(distance, 0, LENGTH);
+  // The town meshes sit inside San Luca's surveyed settlement footprint.
+  const d = name === "Harbor" ? 8100 : requested;
   const offsets = {
     "Lakeside": 600,
     "Old Forest": 0,
