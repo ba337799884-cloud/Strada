@@ -2,7 +2,7 @@ import {nearestJoint} from './bays.js'
 import {newCasing,stepCasing} from './casing.js'
 import {shoulderContact} from './road-detail.js'
 import {resetRotors,resetWing} from './thermals.js'
-import {bridges,clamp,driveableHeight,mix,noise,ranges,smooth} from './route.js'
+import {bridges,clamp,driveableHeight,mix,noise,PAVE,ranges,smooth} from './route.js'
 
 const {abs,exp,max,min}=Math
 // Nominal speed at which a *deep* film starts to lift an unloaded tread.
@@ -161,7 +161,11 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
     // used to place the rendered terrain and secondary roads. Keep this
     // geometric offset even at zero speed; only the small surface texture
     // response should fade with wheel motion.
-    const terrainRelief=offroad?driveableHeight(d,l)-driveableHeight(s.d,s.l):0
+    // A car can straddle the pavement edge: sample each tyre independently
+    // so the outside wheels meet the grass before the chassis centre leaves
+    // the road. This avoids the one-side airborne feeling at road transitions.
+    const wheelOffroad=!!(s.openWorld&&s.mode==='drive'&&lane>PAVE+.18)
+    const terrainRelief=wheelOffroad?driveableHeight(d,l)-driveableHeight(s.d,s.l):0
     w.relief=terrainRelief+move*((broad+grain+fine)*(1-.491*deck)+.00093*w.paint-
       .0063*w.joint-.0012*w.shoulder+.0082*w.stud*(.44+.56*filter))
     // A pinched sidewall increases drag and loses grip before deflation.
