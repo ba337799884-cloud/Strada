@@ -288,7 +288,7 @@ export class OriginalStradaEnvironment {
     const d = Math.max(0, Math.min(LENGTH, distance));
     const l = Number.isFinite(lateral) ? lateral : 0;
     const time = performance.now() * 0.001;
-    const position = roadPoint(d, l);
+    const position = sidePoint(d, l);
 
     this.root.visible = true;
     this.camera.updateMatrixWorld(true);

@@ -641,7 +641,7 @@ function updateOrbitCamera() {
   camera.lookAt(target);
 }
 
-async function activateOriginalRegion(distance, name) {
+async function activateOriginalRegion(distance, name, lateral = 0) {
   try {
     if (!originalEnvironment) {
       originalEnvironment = new OriginalStradaEnvironment({
@@ -654,7 +654,7 @@ async function activateOriginalRegion(distance, name) {
         }
       });
     }
-    const detail = await originalEnvironment.focus(distance, 0);
+    const detail = await originalEnvironment.focus(distance, lateral);
     proceduralRoads.visible = false;
     proceduralNature.visible = false;
     proceduralDetails.visible = false;
@@ -699,13 +699,22 @@ function jumpToRegion(distance, name) {
     document.exitPointerLock();
   }
   const d = clamp(distance, 0, LENGTH);
-  const p = roadPoint(d, 0);
+  const offsets = {
+    "Lakeside": 600,
+    "Old Forest": 0,
+    "Harbor": 4200,
+    "Upper Valley": -900,
+    "Alpine Pass": -3000,
+    "Pacific Coast": -5200
+  };
+  const lateral = offsets[name] ?? 0;
+  const p = sidePoint(d, lateral);
   target.set(p.x, p.y + 95, p.z);
   spherical.set(d > 13000 && d < 19000 ? 6200 : 4800, 0.82, 0.4);
   updateOrbitCamera();
   regionStatus.textContent = (name || "REGION").toUpperCase() + " · LOADING WORLD DETAIL";
   notify("Opening " + (name || "region"));
-  void activateOriginalRegion(d, name);
+  void activateOriginalRegion(d, name, lateral);
 }
 
 function setOverview() {
