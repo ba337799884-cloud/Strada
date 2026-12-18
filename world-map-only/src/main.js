@@ -41,6 +41,7 @@ const spherical = new THREE.Spherical(28500, 0.96, 0.30);
 let yaw = 0;
 let pitch = -0.25;
 let flightMode = false;
+let repositionAfterUnlock = false;
 let dragging = false;
 let lastPointerX = 0;
 let lastPointerY = 0;
@@ -639,7 +640,10 @@ function notify(message) {
 }
 
 function jumpToRegion(distance, name) {
-  if (document.pointerLockElement) document.exitPointerLock();
+  if (document.pointerLockElement) {
+    repositionAfterUnlock = true;
+    document.exitPointerLock();
+  }
   const d = clamp(distance, 0, LENGTH);
   const p = roadPoint(d, 0);
   target.set(p.x, p.y + 95, p.z);
@@ -650,7 +654,10 @@ function jumpToRegion(distance, name) {
 }
 
 function setOverview() {
-  if (document.pointerLockElement) document.exitPointerLock();
+  if (document.pointerLockElement) {
+    repositionAfterUnlock = true;
+    document.exitPointerLock();
+  }
   target.set(mapCenter.x, 85, mapCenter.z);
   spherical.set(28500, 0.96, 0.30);
   updateOrbitCamera();
@@ -721,6 +728,13 @@ document.addEventListener("pointerlockchange", () => {
     regionStatus.textContent = "FREE CAMERA · WASD";
   } else {
     pressed.clear();
+    if (repositionAfterUnlock) {
+      repositionAfterUnlock = false;
+    } else {
+      const viewDirection = camera.getWorldDirection(new THREE.Vector3());
+      target.copy(camera.position).addScaledVector(viewDirection, 1600);
+      spherical.setFromVector3(camera.position.clone().sub(target));
+    }
     regionStatus.textContent = "ORBIT CAMERA · DRAG TO LOOK";
   }
 });
@@ -811,8 +825,14 @@ async function buildWorld() {
   updateOrbitCamera();
   loading.classList.add("finished");
   notify("World ready · " + buildingCount + " buildings placed");
+  window.__STRADA_WORLD_READY = {
+    buildings: buildingCount,
+    roadBands: mapRoadBands.length,
+    crossings: mapCrossings.length,
+    routeLength: LENGTH
+  };
   window.dispatchEvent(new CustomEvent("strada-world-ready", {
-    detail: { buildings: buildingCount, roadBands: mapRoadBands.length, crossings: mapCrossings.length }
+    detail: window.__STRADA_WORLD_READY
   }));
 }
 
