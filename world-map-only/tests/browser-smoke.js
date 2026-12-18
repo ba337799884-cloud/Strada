@@ -89,7 +89,7 @@ try {
   if (pageErrors.length) throw new Error("Browser errors: " + pageErrors.join(" | "));
   await browser.close();
   browser = null;
-  console.log("World map browser smoke passed:", JSON.stringify({ world, detail }));
+  console.log("World map browser smoke passed:", JSON.stringify({ world, alpine, harbor }));
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");
