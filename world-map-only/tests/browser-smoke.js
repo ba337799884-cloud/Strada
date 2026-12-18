@@ -65,13 +65,27 @@ try {
     null,
     { timeout: 180000 }
   );
-  const detail = await page.evaluate(() => window.__STRADA_DETAIL_READY || null);
-  if (!detail || !detail.authoredVillages || !detail.authoredBridges ||
-      !detail.authoredTunnels || detail.originalVegetation < 20 ||
-      detail.roadChunks < 10 || detail.mapOnly !== true) {
-    throw new Error("Original STRADA region detail is incomplete: " + JSON.stringify(detail));
+  const alpine = await page.evaluate(() => window.__STRADA_DETAIL_READY || null);
+  if (!alpine || !alpine.authoredVillageModule || !alpine.authoredBridges ||
+      !alpine.authoredTunnels || alpine.originalVegetation < 20 ||
+      alpine.roadChunks < 10 || alpine.mapOnly !== true) {
+    throw new Error("Original STRADA alpine detail is incomplete: " + JSON.stringify(alpine));
   }
-  console.log("Original STRADA region detail passed:", JSON.stringify(detail));
+  console.log("Original STRADA alpine detail passed:", JSON.stringify(alpine));
+
+  await page.locator('[data-d="8500"]').click();
+  await page.waitForFunction(
+    () => window.__STRADA_DETAIL_READY?.regionName === "Harbor" &&
+      window.__STRADA_DETAIL_READY?.authoredVillageStructures === true,
+    null,
+    { timeout: 90000 }
+  );
+  const harbor = await page.evaluate(() => window.__STRADA_DETAIL_READY || null);
+  if (!harbor?.authoredVillageStructures || !harbor.authoredBridges ||
+      harbor.mapOnly !== true) {
+    throw new Error("Original STRADA harbor village detail is incomplete: " + JSON.stringify(harbor));
+  }
+  console.log("Original STRADA harbor detail passed:", JSON.stringify(harbor));
 
   if (pageErrors.length) throw new Error("Browser errors: " + pageErrors.join(" | "));
   await browser.close();

@@ -335,7 +335,7 @@ export class OriginalStradaEnvironment {
     this.nature.populate(d, true, true, false, this.camera, l, 0);
     this.nature.selectPass(0);
     this.soil.update(this.landscape, d, l);
-    this.ivy.update(this.nature, d, true);
+    this.ivy.update(this.nature, true, true);
     this.sprigs.update(this.nature, true, true);
     this.understory.update(this.nature, true, true, this.camera);
     this.riva.update(this.nature, true, true, this.camera);
