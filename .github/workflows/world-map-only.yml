@@ -1,0 +1,27 @@
+name: World Map Only
+on:
+  push:
+    paths:
+      - "world-map-only/**"
+      - ".github/workflows/world-map-only.yml"
+  pull_request:
+    paths:
+      - "world-map-only/**"
+      - ".github/workflows/world-map-only.yml"
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        working-directory: world-map-only
+        run: npm install --no-audit --no-fund
+      - name: Test island survey
+        working-directory: world-map-only
+        run: npm test
+      - name: Build map viewer
+        working-directory: world-map-only
+        run: npm run build
